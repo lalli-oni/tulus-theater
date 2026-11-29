@@ -106,6 +106,21 @@ export function mapTvDetails(d: Json): TvMeta {
   };
 }
 
+export interface EpisodeMeta { episodeNumber: number; airDate: Date | null; runtime: number | null }
+
+/** Episodes of one season, from `/tv/{id}/season/{n}`. */
+export function mapSeasonEpisodes(d: Json): EpisodeMeta[] {
+  const eps = Array.isArray(d.episodes) ? (d.episodes as Json[]) : [];
+  const seen = new Set<number>();
+  return eps.flatMap((e) => {
+    const episodeNumber = num(e.episode_number);
+    if (episodeNumber === null || seen.has(episodeNumber)) return [];
+    seen.add(episodeNumber);
+    const runtime = num(e.runtime);
+    return [{ episodeNumber, airDate: parseDate(e.air_date), runtime: runtime && runtime > 0 ? runtime : null }];
+  });
+}
+
 export function mapMovieDetails(d: Json): MovieMeta {
   const tmdbId = num(d.id);
   if (tmdbId === null) throw new Error('TMDB movie response has no id');
