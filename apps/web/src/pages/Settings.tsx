@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { PageHeader } from '../components/PageHeader';
+import { BackupPanel } from '../components/BackupPanel';
 import { RecentChanges } from '../components/RecentChanges';
 import { Banner, Button } from '../components/ui';
 import { fetchUnknowns, UNKNOWNS_KEY } from './Unknowns';
@@ -74,6 +75,8 @@ export function Settings() {
         {refreshAll.data && <Banner tone={refreshAll.data.failed ? 'warning' : 'success'} title="Refresh finished.">{refreshAll.data.refreshed} refreshed, {refreshAll.data.failed} failed.</Banner>}
         {refreshAll.error && <Banner tone="error" title="Refresh failed.">{(refreshAll.error as Error).message}</Banner>}
       </div>
+
+      <BackupPanel />
 
       <div className="mt-10 flex max-w-2xl flex-col gap-3">
         <h2 className="font-display text-heading-lg">Recent changes</h2>
