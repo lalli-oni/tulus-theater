@@ -6,7 +6,7 @@ import { HttpError } from '../http.js';
 import { pickMatch } from '../domain/import-match.js';
 import type { MatchHit } from '../domain/import-match.js';
 import { progressForImport } from '../domain/import-progress.js';
-import { parseTables, resolveStatus } from '../domain/import-rows.js';
+import { parseTables, resolveStatus, titleVariants } from '../domain/import-rows.js';
 import type { ParseOptions, ParsedRow, Table } from '../domain/import-rows.js';
 import { mapSearchResults } from '../domain/tmdb-mapping.js';
 import { createBackup } from './backup.js';
@@ -49,9 +49,12 @@ export async function buildPreview(tables: Table[], opts: PreviewOptions): Promi
 
   const hitsPerRow = await mapPool(parsed.rows, 4, async (row) => {
     const kinds: MediaKind[] = row.kind ? [row.kind] : ['tv', 'movie'];
-    const lists = await Promise.all(kinds.map((k) => search(k, row.title)));
-    const perKind = row.kind ? 8 : 4;
-    return lists.flatMap((l) => l.slice(0, perKind));
+    // Also try "Rocky 2" as "Rocky II" and the reverse; TMDB titles use either.
+    const queries = titleVariants(row.title);
+    const lists = await Promise.all(kinds.flatMap((k) => queries.map((q) => search(k, q))));
+    const perList = row.kind ? 8 : 4;
+    const seen = new Set<string>();
+    return lists.flatMap((l) => l.slice(0, perList)).filter((h) => !seen.has(`${h.kind}:${h.tmdbId}`) && seen.add(`${h.kind}:${h.tmdbId}`));
   });
 
   const ids = (kind: MediaKind) => [...new Set(hitsPerRow.flat().filter((h) => h.kind === kind).map((h) => h.tmdbId))];

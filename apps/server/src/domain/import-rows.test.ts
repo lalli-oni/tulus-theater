@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { intentFromText, isRedundantTable, normalizeTitle, parseFlexibleDate, parseTables, resolveStatus } from './import-rows.js';
+import { intentFromText, isRedundantTable, normalizeTitle, titleVariants, parseFlexibleDate, parseTables, resolveStatus } from './import-rows.js';
 
 const opts = { defaultKind: 'auto' as const, defaultAddedBy: 'UNKNOWN' as const };
 
@@ -41,7 +41,17 @@ describe('helpers', () => {
     expect(normalizeTitle('Mr.Robot')).toBe(normalizeTitle('Mr. Robot'));
     expect(normalizeTitle('Is It Cake?')).toBe(normalizeTitle('Is it cake'));
     expect(normalizeTitle('Nói Albinói')).toBe(normalizeTitle('noi albinoi'));
+    expect(normalizeTitle('Star Trek 4')).toBe(normalizeTitle('Star Trek IV'));
+    expect(normalizeTitle('Godfather 2')).toBe(normalizeTitle('The Godfather Part II'));
+    expect(normalizeTitle('Rocky II')).toBe(normalizeTitle('rocky 2'));
+    expect(normalizeTitle('I Robot')).not.toBe(normalizeTitle('1 Robot'));
+    expect(normalizeTitle('Aliens 3')).not.toBe(normalizeTitle('Aliens'));
     expect(normalizeTitle('Tom & Jerry')).toBe(normalizeTitle('Tom and Jerry'));
+  });
+  it('offers numeral variants to search for', () => {
+    expect(titleVariants('Star Trek 4')).toEqual(['Star Trek 4', 'Star Trek IV']);
+    expect(titleVariants('Rocky II')).toEqual(['Rocky II', 'Rocky 2']);
+    expect(titleVariants('Dark')).toEqual(['Dark']);
   });
   it('parses the mixed date formats of the sheet', () => {
     expect(parseFlexibleDate('8/8/2020 11:09:43').date).toBe('2020-08-08');

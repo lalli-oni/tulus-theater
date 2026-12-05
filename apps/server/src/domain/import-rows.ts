@@ -41,15 +41,38 @@ export interface ParseResult {
 
 // ---------- Small helpers ----------
 
-/** Merge key and comparison form of a title: no case, accents, punctuation, spaces or a leading "the". */
-export function normalizeTitle(t: string): string {
-  const s = t
+const ROMAN: Record<string, number> = { ii: 2, iii: 3, iv: 4, vi: 6, vii: 7, viii: 8, ix: 9, xi: 11, xii: 12, xiii: 13, xiv: 14, xv: 15, xvi: 16, xvii: 17, xviii: 18, xix: 19, xx: 20 };
+const ROMAN_OF = Object.fromEntries(Object.entries(ROMAN).map(([r, n]) => [n, r.toUpperCase()])) as Record<number, string>;
+
+/** Words of a title: lowercase, no accents or punctuation. */
+function words(t: string): string[] {
+  return t
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
-    .replace(/&/g, 'and')
-    .replace(/[^\p{L}\p{N}]+/gu, '');
+    .replace(/&/g, ' and ')
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+}
+
+/**
+ * Merge key and comparison form of a title: no case, accents, punctuation or spaces, a leading "the" dropped,
+ * roman numerals read as numbers ("Star Trek IV" = "Star Trek 4") and "Part" before a number ignored
+ * ("Godfather Part II" = "Godfather 2"). Lone "i", "v" and "x" are left alone: they are usually letters.
+ */
+export function normalizeTitle(t: string): string {
+  const w = words(t).map((x) => (ROMAN[x] !== undefined ? String(ROMAN[x]) : x));
+  const kept = w.filter((x, i) => !((x === 'part' || x === 'chapter') && /^\d+$/.test(w[i + 1] ?? '')));
+  const s = kept.join('');
   return s.startsWith('the') && s.length > 5 ? s.slice(3) : s;
+}
+
+/** Other spellings of the title worth searching for: numbers as roman numerals, and the reverse. */
+export function titleVariants(t: string): string[] {
+  const w = t.trim().split(/\s+/);
+  const toRoman = w.map((x) => (/^\d+$/.test(x) && ROMAN_OF[Number(x)] ? ROMAN_OF[Number(x)]! : x));
+  const toArabic = w.map((x) => (ROMAN[x.toLowerCase()] !== undefined ? String(ROMAN[x.toLowerCase()]) : x));
+  return [...new Set([t.trim(), toRoman.join(' '), toArabic.join(' ')])];
 }
 
 const clean = (v: string | undefined): string => (v ?? '').replace(/\s+/g, ' ').trim();

@@ -22,6 +22,7 @@ const catalog: Record<string, MatchHit[]> = {
   'movie:the equilizer': [hit(2, 'movie', 'The Equalizer', 2014)],
   'tv:babylon 5': [hit(3, 'tv', 'Babylon 5', 1994)],
   'movie:babylon 5': [],
+  'movie:rocky ii': [hit(7, 'movie', 'Rocky II', 1979)],
 };
 const search = async (kind: 'tv' | 'movie', q: string) => catalog[`${kind}:${q.toLowerCase()}`] ?? [];
 
@@ -60,6 +61,14 @@ describe('buildPreview', () => {
     await prisma.series.create({ data: { tmdbId: 1, title: 'Fringe', addedBy: 'LALLI' } });
     const p = await buildPreview([{ name: 'x.csv', text: CSV }], { defaultKind: 'auto', defaultAddedBy: 'UNKNOWN', search });
     expect(p.rows.find((r) => r.title === 'Fringe')!.confidence).toBe('in-library');
+  });
+});
+
+describe('numerals', () => {
+  it('finds "Rocky 2" through its roman numeral spelling', async () => {
+    const p = await buildPreview([{ name: 'x.csv', text: 'Title,Type\nRocky 2,Movie' }], { defaultKind: 'auto', defaultAddedBy: 'UNKNOWN', search });
+    expect(p.rows[0]).toMatchObject({ confidence: 'exact', selected: 0 });
+    expect(p.rows[0]!.candidates).toHaveLength(1);
   });
 });
 
