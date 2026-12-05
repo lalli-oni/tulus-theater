@@ -233,6 +233,8 @@ Rules that matter for later phases: neon is for focus and live status only, ever
 | **F** | Watch sync (epic #5): review queue, ingest API, run log with intent flag (#9), then VLC (#10), browser extension with Netflix (#11), generic video fallback (#12) | domain unit tests for threshold, idempotency, matching, intent, undo-run |
 | **G** | In-episode resume position (#15), derived from intentional runs in the run log. Not tracked today: progress is episode-level only (`Season.watched`, `currentSeason`/`currentEpisode`). Unintentional runs never change it; recomputed on undo or reclassify | unit tests for resume derivation from the run log |
 
+**Versioning:** simple milestones. **v1** is the MVP (Phases A-E). **v2** is Phase F (watch-sync, epic #5) and Phase G (in-episode resume).
+
 I will run typecheck, lint and the relevant tests after each phase and report what was built, tested and left over.
 
 ## 7. Import plan (Phase E, shaped by your sheet)
