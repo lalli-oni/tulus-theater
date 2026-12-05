@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { computeProgress, nextEpisode } from '@tulu/shared';
+import { computeProgress, makeIsAired, nextEpisode } from '@tulu/shared';
 import type { MovieDTO, MovieStatus, SeriesDTO, SeriesStatus } from '@tulu/shared';
 import { api } from '../api/client';
 import { useUndoToast, useWatchedNext } from '../lib/useProgressActions';
@@ -80,7 +80,7 @@ export function EntryCard({ entry, variant, onOpen }: { entry: Entry; variant: '
     </select>
   );
 
-  const next = entry.kind === 'series' && ['WATCHING', 'UP_TO_DATE', 'ON_HOLD'].includes(entry.item.status) ? nextEpisode(entry.item) : null;
+  const next = entry.kind === 'series' && ['WATCHING', 'UP_TO_DATE', 'ON_HOLD'].includes(entry.item.status) ? nextEpisode(entry.item, makeIsAired(entry.item.seasons)) : null;
   const code = next ? `S${pad(next.season)}E${pad(next.episode)}` : '';
   const watchButton = next && entry.kind === 'series' && (
     <button

@@ -1,6 +1,6 @@
 import { HealthSchema } from '@tulu/shared';
 import type {
-  ChangeDTO, CreateMovieInput, CreateSeriesInput, GenreDTO, Health, MediaKind, MovieDTO, ProgressResult, SeriesDTO, SettingsDTO,
+  ChangeDTO, CreateMovieInput, DashboardDTO, RefreshStatusDTO, RefreshSummary, CreateSeriesInput, GenreDTO, Health, MediaKind, MovieDTO, ProgressResult, SeriesDTO, SettingsDTO,
   TmdbSearchResponse, UpdateMovieInput, UpdateSeasonInput, UpdateSeriesInput,
 } from '@tulu/shared';
 
@@ -38,6 +38,11 @@ export const api = {
     get: () => request<SettingsDTO>('GET', '/api/settings'),
     save: (b: SettingsDTO) => request<SettingsDTO>('PUT', '/api/settings', b),
   },
+  dashboard: () => request<DashboardDTO>('GET', '/api/dashboard'),
+  refresh: {
+    status: () => request<RefreshStatusDTO>('GET', '/api/refresh'),
+    all: () => request<RefreshSummary>('POST', '/api/refresh'),
+  },
   genres: () => request<GenreDTO[]>('GET', '/api/genres'),
   search: (kind: MediaKind, q: string) => request<TmdbSearchResponse>('GET', `/api/tmdb/search${qs({ kind, q })}`),
   series: {
@@ -45,6 +50,7 @@ export const api = {
     create: (b: CreateSeriesInput) => request<SeriesDTO>('POST', '/api/series', b),
     update: (id: number, b: UpdateSeriesInput) => request<SeriesDTO>('PATCH', `/api/series/${id}`, b),
     remove: (id: number) => request<void>('DELETE', `/api/series/${id}`),
+    refresh: (id: number) => request<SeriesDTO>('POST', `/api/series/${id}/refresh`),
     updateSeason: (id: number, season: number, b: UpdateSeasonInput) => request<ProgressResult>('PATCH', `/api/series/${id}/seasons/${season}`, b),
     watchedThrough: (id: number, season: number | null) => request<ProgressResult>('POST', `/api/series/${id}/watched-through`, { season }),
     watchedNext: (id: number) => request<ProgressResult>('POST', `/api/series/${id}/watched-next`),

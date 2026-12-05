@@ -267,18 +267,22 @@ I will run typecheck, lint and the relevant tests after each phase and report wh
 
 ## 10. Status and handoff (for the next phase thread)
 
-Each phase is done in its own thread. Phases A, B merged; Phase C is in PR #4.
+Each phase is done in its own thread. Phases A, B, C merged; Phase D is in review.
 
 **Where things live**
-- Pure logic (tested): `packages/shared/src/progress.ts` (progress summary, `nextEpisode`, `advanceOne`, `watchedThrough`, `autoStatus`), `apps/server/src/domain/tmdb-mapping.ts`.
-- Server: `services/tmdb.ts` (client + SQLite cache + stale fallback), `services/progress.ts` (`runProgressAction`: atomic action + automatic status + ChangeLog with before/after snapshots, `undoChange`), routes in `apps/server/src/routes/`.
-- Web: `components/ui/` (design system), `Library.tsx`, `TitleEditor.tsx`, `SeasonProgress.tsx`, `RecentChanges.tsx`, `ToastHost.tsx`, `lib/useProgressActions.ts` (undo toasts, quick watch).
-- Tests: `npm test` runs shared, server (API against a real SQLite file) and web tests.
+- Pure logic (tested): `packages/shared/src/progress.ts` (progress, `nextEpisode`, `advanceOne`, `autoStatus`), `availability.ts` (`airedCountForSeason`, `computeAvailability`, `makeIsAired`, `upcomingFor`), `dashboard.ts` (`dashboardSection`), `apps/server/src/domain/tmdb-mapping.ts`.
+- Server: `services/tmdb.ts` (client + cache), `services/refresh.ts` (`refreshSeries`, `refreshMovie`, `refreshAll`, `refreshOnLaunch`, `getRefreshStatus`), `services/dashboard.ts` (`buildDashboard`), `services/progress.ts` (progress actions + undo log). Routes: `/api/dashboard`, `/api/refresh` (GET status, POST refresh all, POST `/movies/:id`), `POST /api/series/:id/refresh`.
+- Web: `pages/Dashboard.tsx`, refresh controls in `pages/Settings.tsx`, plus the Phase C components.
+- Tests: `npm test` runs shared, server (API and services against a real SQLite file) and web tests.
 
-**Decisions made along the way**
-- Status automation applies only to the couple's own progress actions (watch next, season ticks, set position). It is a Settings toggle (default on). Every progress or status change is logged and undoable; only the newest change per series can be undone.
-- Specials (season 0) are tracked by default. They never hold back Up to date or Completed, and "watched through season N" leaves them alone.
-- `nextEpisode(progress, isAired)` already accepts an `isAired(season, episode)` callback. Phase D should pass real air dates from the `Episode` table so the quick-watch button and Up to date logic respect unaired episodes. Today it uses season episode counts only.
-- Not yet decided: whether TMDB-driven changes (a new episode airing moves Up to date back to Watching, an ended series becomes Completed) may also change the status automatically. The original spec says never overwrite status from TMDB info. Ask the user before building it; if allowed, log through `runProgressAction` so it is undoable.
+**Phase D decisions**
+- Refresh writes TMDB-owned columns only. `status`, notes, rating, added/suggested by, season `watched`/`tracked` and the current season/episode are never touched (tested).
+- Episodes are cached per season in `Episode`. A season is re-fetched when it has no cache, the count changed, it is the latest season, or it has an unaired or undated episode. Finished seasons are skipped. One failing season is recorded but does not stop the others.
+- Refresh runs on server launch for titles older than 24h, never refreshed, or failed last time. "Refresh all now" (Dashboard and Settings) forces everything. Dropped series and non-wishlist movies are skipped.
+- Failures set `lastRefreshError` on the title (series and movies) and keep `lastRefreshedAt` at the last success. A stale cache fallback counts as a failure so the banner is honest. The Dashboard shows a dismissible, non-blocking banner.
+- Aired episodes come from real air dates: `SeasonDTO.airedCount` is the unbroken run of episodes with a past date. Without cached dates it falls back to the season air date and TMDB's next-episode pointer, so an ongoing season never counts as fully aired. `nextEpisode`/`advanceOne` get `makeIsAired`, so the quick-watch button and `watched-next` skip unaired episodes.
+- Specials (season 0) never count toward "new episodes".
+- Dashboard sections follow the personal status only: Currently Watching (Watching), New episodes available (Up to date with aired unwatched episodes), Up to date (with next date or nothing), Upcoming releases (wishlist/on hold series with nothing aired, and wishlisted movies with a future date; "Date not announced" when there is no date).
+- TMDB data still never changes status. To switch that on later, add the step in `refreshSeries` after the database update, run it through `runProgressAction` so it is logged and undoable, and gate it behind a new Settings toggle (default off). The undo log already supports it.
 
-**Phase D scope (next)**: episode caching (`Episode` rows) and per-season refresh, 24h refresh on launch, `lastRefreshError` and non-blocking banners, Dashboard (Currently Watching, Up to date / Awaiting more, New Episodes Available, Upcoming Releases with "Date not announced"), availability logic with real air dates and season 0 handled separately, tests for availability and refresh-preserves-personal-data.
+**Phase E scope (next)**: CSV import / seed script, backup and restore, polish, README.

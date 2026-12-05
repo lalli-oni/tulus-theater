@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { CreateSeriesSchema, ListQuerySchema, UpdateSeasonSchema, UpdateSeriesSchema, WatchedThroughSchema, advanceOne, validateCurrent, watchedThrough } from '@tulu/shared';
+import { CreateSeriesSchema, ListQuerySchema, UpdateSeasonSchema, UpdateSeriesSchema, WatchedThroughSchema, advanceOne, makeIsAired, validateCurrent, watchedThrough } from '@tulu/shared';
 import type { ProgressResult } from '@tulu/shared';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
@@ -8,6 +8,7 @@ import { mapTvDetails } from '../domain/tmdb-mapping.js';
 import { ensureGenres } from '../services/genres.js';
 import { seriesInclude, toSeriesDTO } from '../services/dto.js';
 import { runProgressAction } from '../services/progress.js';
+import { refreshEpisodes, refreshSeries } from '../services/refresh.js';
 import { tmdb } from '../services/tmdb.js';
 
 export const seriesRouter = Router();
@@ -22,7 +23,7 @@ seriesRouter.get(
     if (genre) where.genres = { some: { genreId: genre } };
     if (addedBy) where.addedBy = addedBy;
     const rows = await prisma.series.findMany({ where, include: seriesInclude, orderBy: { title: 'asc' } });
-    res.json(rows.map(toSeriesDTO));
+    res.json(rows.map((r) => toSeriesDTO(r)));
   }),
 );
 
@@ -76,7 +77,11 @@ seriesRouter.post(
       },
       include: seriesInclude,
     });
-    res.status(201).json(toSeriesDTO(row));
+    // Cache episode air dates right away so availability works from the first view. Best effort:
+    // a failure is recorded on the series and shown as a banner, and does not block adding it.
+    const errors = await refreshEpisodes(row.id, row.tmdbId, tmdb(), new Date(), false).catch((e: unknown) => [e instanceof Error ? e.message : 'Could not cache episodes']);
+    if (errors.length) await prisma.series.update({ where: { id: row.id }, data: { lastRefreshError: errors.join('; ') } });
+    res.status(201).json(toSeriesDTO(await load(row.id)));
   }),
 );
 
@@ -179,10 +184,12 @@ seriesRouter.post(
   '/:id/watched-next',
   handler(async (req, res) => {
     const id = idParam(req);
-    const series = await prisma.series.findUnique({ where: { id }, include: { seasons: true } });
+    const series = await prisma.series.findUnique({ where: { id }, include: seriesInclude });
     if (!series) throw new HttpError(404, 'Series not found');
-    const step = advanceOne(series);
-    if (!step) throw new HttpError(409, 'There is no next episode to mark watched');
+    // Real air dates: an episode that has not aired yet cannot be the next one.
+    const dto = toSeriesDTO(series);
+    const step = advanceOne(dto, makeIsAired(dto.seasons));
+    if (!step) throw new HttpError(409, 'There is no aired episode left to mark watched');
     const code = `S${String(step.episode.season).padStart(2, '0')}E${String(step.episode.episode).padStart(2, '0')}`;
     const change = await runProgressAction(id, {
       action: 'watched-next',
@@ -196,6 +203,17 @@ seriesRouter.post(
       },
     });
     res.json(await asResult(id, change));
+  }),
+);
+
+/** Refresh one series from TMDB right now. Personal data is untouched. */
+seriesRouter.post(
+  '/:id/refresh',
+  handler(async (req, res) => {
+    const id = idParam(req);
+    if (!(await prisma.series.findUnique({ where: { id }, select: { id: true } }))) throw new HttpError(404, 'Series not found');
+    await refreshSeries(id, { force: true });
+    res.json(toSeriesDTO(await load(id)));
   }),
 );
 

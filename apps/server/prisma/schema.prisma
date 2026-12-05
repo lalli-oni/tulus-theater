@@ -107,6 +107,7 @@ model Movie {
   dateWatched DateTime?
 
   lastRefreshedAt DateTime?
+  lastRefreshError String?
   genres          MovieGenre[]
   tags            MovieTag[]
 }

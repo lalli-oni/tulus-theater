@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { Upcoming } from './availability';
 
 export const ADDED_BY = ['ALECHA', 'LALLI', 'UNKNOWN'] as const;
 export const AddedBySchema = z.enum(ADDED_BY);
@@ -54,6 +55,8 @@ export interface SeasonDTO {
   airDate: string | null;
   watched: boolean;
   tracked: boolean;
+  /** Episodes aired so far, from cached air dates. Null when unknown. */
+  airedCount: number | null;
 }
 
 export interface SeriesDTO {
@@ -77,6 +80,9 @@ export interface SeriesDTO {
   dateAdded: string;
   dateWatched: string | null;
   lastRefreshedAt: string | null;
+  /** Why the last refresh failed. Cleared by the next successful refresh. */
+  lastRefreshError: string | null;
+  nextEpisodeAirDate: string | null;
   seasons: SeasonDTO[];
 }
 
@@ -98,6 +104,7 @@ export interface MovieDTO {
   dateAdded: string;
   dateWatched: string | null;
   lastRefreshedAt: string | null;
+  lastRefreshError: string | null;
 }
 
 const optionalText = z.string().trim().max(2000).nullable().optional();
@@ -154,6 +161,8 @@ export type ListQuery = z.infer<typeof ListQuerySchema>;
 export interface ApiError { error: string; details?: unknown }
 
 export * from './progress';
+export * from './availability';
+export * from './dashboard';
 
 export const UpdateSeasonSchema = z.object({
   watched: z.boolean().optional(),
@@ -192,3 +201,42 @@ export const SettingsSchema = z.object({
   }),
 });
 export type SettingsDTO = z.infer<typeof SettingsSchema>;
+
+// ---------- Dashboard and refresh ----------
+export interface RefreshProblem { kind: MediaKind; id: number; title: string; message: string }
+
+export interface RefreshStatusDTO {
+  running: boolean;
+  /** Last time a refresh run finished, whether or not it had errors. */
+  lastRunAt: string | null;
+  /** Titles whose most recent refresh failed. Their cached data is still shown. */
+  problems: RefreshProblem[];
+  tmdbConfigured: boolean;
+}
+
+export interface RefreshSummary { refreshed: number; failed: number; skipped: number }
+
+export interface DashboardSeriesItem {
+  series: SeriesDTO;
+  unwatchedAired: number;
+  firstUnwatched: { season: number; episode: number } | null;
+  upcoming: Upcoming | null;
+}
+
+export interface DashboardUpcomingItem {
+  kind: MediaKind;
+  id: number;
+  title: string;
+  posterUrl: string | null;
+  status: string;
+  /** Series: first-season date or "not announced". Movies: release date. */
+  when: Upcoming;
+}
+
+export interface DashboardDTO {
+  watching: DashboardSeriesItem[];
+  newEpisodes: DashboardSeriesItem[];
+  upToDate: DashboardSeriesItem[];
+  upcoming: DashboardUpcomingItem[];
+  refresh: RefreshStatusDTO;
+}

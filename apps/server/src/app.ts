@@ -6,6 +6,7 @@ import type { Health } from '@tulu/shared';
 import { config } from './config.js';
 import { errorMiddleware } from './http.js';
 import { changesRouter, settingsRouter } from './routes/changes.js';
+import { dashboardRouter, refreshRouter } from './routes/dashboard.js';
 import { genresRouter } from './routes/genres.js';
 import { moviesRouter } from './routes/movies.js';
 import { seriesRouter } from './routes/series.js';
@@ -28,6 +29,8 @@ export function createApp() {
   app.use('/api/genres', genresRouter);
   app.use('/api/changes', changesRouter);
   app.use('/api/settings', settingsRouter);
+  app.use('/api/dashboard', dashboardRouter);
+  app.use('/api/refresh', refreshRouter);
   app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 
   if (config.isProd && fs.existsSync(config.webDist)) {

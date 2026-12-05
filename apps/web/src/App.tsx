@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { Library } from './components/Library';
+import { Dashboard } from './pages/Dashboard';
 import { Placeholder } from './pages/Placeholder';
 import { Wishlist } from './pages/Wishlist';
 import { Unknowns } from './pages/Unknowns';
@@ -11,7 +12,7 @@ export function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route index element={<Placeholder eyebrow="The archive" title="Dashboard" blurb="What we are watching, what has new episodes, and what is coming soon will appear here." />} />
+        <Route index element={<Dashboard />} />
         <Route path="series" element={<Library kind="tv" />} />
         <Route path="movies" element={<Library kind="movie" />} />
         <Route path="wishlist" element={<Wishlist />} />

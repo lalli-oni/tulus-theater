@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '../api/client';
 import { PageHeader } from '../components/PageHeader';
 import { RecentChanges } from '../components/RecentChanges';
-import { Banner } from '../components/ui';
+import { Banner, Button } from '../components/ui';
 import { fetchUnknowns, UNKNOWNS_KEY } from './Unknowns';
 
 export function Settings() {
@@ -12,6 +12,12 @@ export function Settings() {
   const qc = useQueryClient();
   const settings = useQuery({ queryKey: ['settings'], queryFn: api.settings.get });
   const save = useMutation({ mutationFn: api.settings.save, onSuccess: (s) => qc.setQueryData(['settings'], s) });
+  const refreshStatus = useQuery({ queryKey: ['refresh'], queryFn: api.refresh.status });
+  const refreshAll = useMutation({
+    mutationFn: api.refresh.all,
+    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: ['refresh'] }), qc.invalidateQueries({ queryKey: ['series'] }), qc.invalidateQueries({ queryKey: ['movies'] })]),
+  });
+  const rs = refreshStatus.data;
   return (
     <section>
       <PageHeader eyebrow="Backstage" title="Settings" />
@@ -53,6 +59,20 @@ export function Settings() {
           </span>
         </label>
         {save.error && <Banner tone="error" title="Could not save the setting.">{(save.error as Error).message}</Banner>}
+      </div>
+
+      <div className="mt-10 flex max-w-2xl flex-col gap-3">
+        <h2 className="font-display text-heading-lg">TMDB refresh</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border-subtle bg-surface-raised p-4">
+          <span className="text-body-sm text-text-secondary">
+            Episodes and release dates refresh on launch when a title is more than a day old. Your status, notes, ratings and progress are never touched.
+            {' '}{rs?.lastRunAt ? `Last run ${new Date(rs.lastRunAt).toLocaleString()}.` : 'Not run yet.'}
+            {rs && rs.problems.length > 0 && ` ${rs.problems.length} could not be refreshed.`}
+          </span>
+          <Button variant="outline" disabled={!rs?.tmdbConfigured || refreshAll.isPending} onClick={() => refreshAll.mutate()}>{refreshAll.isPending ? 'Refreshing…' : 'Refresh all now'}</Button>
+        </div>
+        {refreshAll.data && <Banner tone={refreshAll.data.failed ? 'warning' : 'success'} title="Refresh finished.">{refreshAll.data.refreshed} refreshed, {refreshAll.data.failed} failed.</Banner>}
+        {refreshAll.error && <Banner tone="error" title="Refresh failed.">{(refreshAll.error as Error).message}</Banner>}
       </div>
 
       <div className="mt-10 flex max-w-2xl flex-col gap-3">
