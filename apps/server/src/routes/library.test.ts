@@ -168,10 +168,8 @@ describe('season progress API', () => {
       const series = await get();
       expect(series.status).toBe('COMPLETED');
       expect(series.dateWatched).not.toBeNull();
-      // Specials are still offered afterwards, without reopening Completed.
-      const sp = await api('POST', `/api/series/${id}/watched-next`);
-      expect(sp.body.change.summary).toMatch(/S00E01/);
-      expect(sp.body.series.status).toBe('COMPLETED');
+      // Specials are never offered by the quick button.
+      expect((await api('POST', `/api/series/${id}/watched-next`)).status).toBe(409);
     });
 
     it('409s when nothing is left', async () => {

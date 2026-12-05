@@ -32,8 +32,13 @@ export interface ProgressSummary {
 
 const count = (s: ProgressSeason) => s.episodeCount ?? 0;
 
+/**
+ * Episode counts and position cover regular seasons only. Specials (season 0) stay tracked and
+ * tickable, but they would otherwise inflate the total (Arcane: 18 episodes plus 25 specials)
+ * and leave a finished series looking half watched.
+ */
 export function computeProgress(p: ProgressInput): ProgressSummary {
-  const tracked = p.seasons.filter((s) => s.tracked).sort((a, b) => a.seasonNumber - b.seasonNumber);
+  const tracked = p.seasons.filter((s) => s.tracked && s.seasonNumber !== 0).sort((a, b) => a.seasonNumber - b.seasonNumber);
   let watchedEpisodes = 0;
   let totalEpisodes = 0;
   let position: ProgressSummary['position'] = null;
@@ -53,12 +58,12 @@ export function computeProgress(p: ProgressInput): ProgressSummary {
   }
 
   const released = tracked.filter((s) => count(s) > 0);
-  const mainReleased = released.filter((s) => s.seasonNumber !== 0);
+  const mainReleased = released;
   return {
     watchedEpisodes,
     totalEpisodes,
     position,
-    allTrackedWatched: released.length > 0 && released.every((s) => s.watched),
+    allTrackedWatched: p.seasons.filter((s) => s.tracked && count(s) > 0).length > 0 && p.seasons.filter((s) => s.tracked && count(s) > 0).every((s) => s.watched),
     mainWatched: mainReleased.length > 0 && mainReleased.every((s) => s.watched),
   };
 }
@@ -66,6 +71,7 @@ export function computeProgress(p: ProgressInput): ProgressSummary {
 /** Error message if the current season/episode pair is not valid for these seasons, else null. */
 export function validateCurrent(seasons: ProgressSeason[], season: number | null, episode: number | null): string | null {
   if (season === null) return episode === null ? null : 'Set a current season before a current episode';
+  if (season === 0) return 'Specials are not part of the current position';
   const s = seasons.find((x) => x.seasonNumber === season);
   if (!s) return `Season ${season} does not exist for this series`;
   if (episode !== null) {
@@ -89,25 +95,30 @@ export function watchedThrough(seasons: ProgressSeason[], season: number | null)
 export interface NextEpisode { season: number; episode: number; lastOfSeason: boolean }
 
 /**
- * The next unwatched episode in viewing order. Regular seasons come first;
- * tracked specials are offered only once the regular seasons are done.
- * `isAired` lets the caller skip episodes that have not aired yet.
+ * The next unwatched episode in viewing order, from the regular seasons only. Specials (season 0)
+ * are never offered: they are optional extras, and offering them made finished series show "S00E01".
+ * `isAired` lets the caller skip episodes that have not aired yet. An unaired next episode means
+ * "nothing to watch yet": it never skips ahead or falls through to another season.
  */
 export function nextEpisode(p: ProgressInput, isAired: (season: number, episode: number) => boolean = () => true): NextEpisode | null {
-  const candidates = (seasons: ProgressSeason[]): NextEpisode | null => {
+  const find = (seasons: ProgressSeason[]): NextEpisode | 'blocked' | null => {
     for (const s of seasons) {
       if (s.watched || !s.episodeCount) continue;
       const start = s.seasonNumber === p.currentSeason && p.currentEpisode ? p.currentEpisode + 1 : 1;
       if (start > s.episodeCount) continue;
-      if (!isAired(s.seasonNumber, start)) return null; // viewing order: do not skip past an unaired episode
+      if (!isAired(s.seasonNumber, start)) return 'blocked';
       return { season: s.seasonNumber, episode: start, lastOfSeason: start >= s.episodeCount };
     }
     return null;
   };
-  const tracked = p.seasons.filter((x) => x.tracked).sort((a, b) => a.seasonNumber - b.seasonNumber);
+  const regular = p.seasons.filter((x) => x.tracked && x.seasonNumber !== 0).sort((a, b) => a.seasonNumber - b.seasonNumber);
   // An explicit current position wins, even if earlier seasons were never ticked off.
-  const current = p.currentSeason !== null && p.currentEpisode ? tracked.filter((x) => x.seasonNumber === p.currentSeason) : [];
-  return candidates(current) ?? candidates(tracked.filter((x) => x.seasonNumber !== 0)) ?? candidates(tracked.filter((x) => x.seasonNumber === 0));
+  const current = p.currentSeason !== null && p.currentSeason !== 0 && p.currentEpisode ? regular.filter((x) => x.seasonNumber === p.currentSeason) : [];
+  const fromCurrent = find(current);
+  if (fromCurrent === 'blocked') return null;
+  if (fromCurrent) return fromCurrent;
+  const rest = find(regular);
+  return rest === 'blocked' ? null : rest;
 }
 
 export interface AdvanceResult {
@@ -136,6 +147,8 @@ export interface AutoStatusResult { status: SeriesStatus; reason: string }
  * Specials do not hold back Up to date or Completed.
  */
 export function autoStatus(input: ProgressInput & { status: SeriesStatus; tmdbStatus: string | null }): AutoStatusResult | null {
+  // A rewatch ignores episode progress, so ticking episodes never changes its status.
+  if (input.status === 'REWATCHING') return null;
   const progress = computeProgress(input);
   if (progress.watchedEpisodes === 0) return null;
   const ended = input.tmdbStatus === 'Ended' || input.tmdbStatus === 'Canceled';

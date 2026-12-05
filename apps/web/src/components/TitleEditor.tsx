@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { AddedBy, MovieStatus, SeriesDTO, SeriesStatus } from '@tulu/shared';
 import { api } from '../api/client';
+import { titleLinks } from '../lib/links';
 import { ADDED_BY_OPTIONS, MOVIE_STATUS_OPTIONS, SERIES_STATUS_OPTIONS, formatRuntime, releaseState } from '../lib/ui-mapping';
 import type { Entry } from './entries';
+import { SuggestedByInput } from './SuggestedByInput';
 import { SeasonProgress } from './SeasonProgress';
 import { Banner, Button, Dialog, Input, Modal, ReleaseBadge, Select, Textarea } from './ui';
 
@@ -25,6 +27,12 @@ function Editor({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   const [tags, setTags] = useState(entry.kind === 'movie' ? entry.item.tags.join(', ') : '');
   const [dateWatched, setDateWatched] = useState(item.dateWatched ? item.dateWatched.slice(0, 10) : '');
   const [confirmRemove, setConfirmRemove] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+
+  // Unsaved edits (notes, rating, ...) are lost on close, so closing asks first when something changed.
+  const initial = useRef({ status, addedBy, suggestedBy, notes, rating, tags, dateWatched });
+  const dirty = JSON.stringify(initial.current) !== JSON.stringify({ status, addedBy, suggestedBy, notes, rating, tags, dateWatched });
+  const requestClose = () => (dirty && !save.isPending ? setConfirmDiscard(true) : onClose());
 
   const key = entry.kind === 'series' ? 'series' : 'movies';
   const ratingNum = rating.trim() === '' ? null : Number(rating);
@@ -73,14 +81,14 @@ function Editor({ entry, onClose }: { entry: Entry; onClose: () => void }) {
   return (
     <>
       <Modal
-        open={!confirmRemove}
+        open={!confirmRemove && !confirmDiscard}
         wide
         title={item.title}
-        onClose={onClose}
+        onClose={requestClose}
         footer={
           <>
             <Button variant="danger" onClick={() => setConfirmRemove(true)} className="mr-auto">Remove</Button>
-            <Button variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button variant="ghost" onClick={requestClose}>Cancel</Button>
             <Button onClick={() => save.mutate()} disabled={save.isPending || !!ratingError}>{save.isPending ? 'Saving…' : 'Save changes'}</Button>
           </>
         }
@@ -93,11 +101,16 @@ function Editor({ entry, onClose }: { entry: Entry; onClose: () => void }) {
               {entry.kind === 'series' && releaseState(entry.item.tmdbStatus) && <ReleaseBadge state={releaseState(entry.item.tmdbStatus)!} />}
               {item.genres.map((g) => <span key={g.id} className="tt-badge tt-tone-silver">{g.name}</span>)}
             </div>
+            <p className="flex flex-wrap gap-x-4 gap-y-1 text-body-sm">
+              {titleLinks(entry.kind === 'series' ? 'tv' : 'movie', item.tmdbId, item.title).map((l) => (
+                <a key={l.label} href={l.href} target="_blank" rel="noreferrer" className="text-text-secondary underline hover:text-text-primary">{l.label}</a>
+              ))}
+            </p>
             {item.synopsis && <p className="text-body-lg text-text-secondary">{item.synopsis}</p>}
             <div className="grid gap-3" style={{ gridTemplateColumns: '1fr 1fr' }}>
               <Select label="Status" value={status} onChange={(e) => setStatus(e.target.value)} options={entry.kind === 'series' ? SERIES_STATUS_OPTIONS : MOVIE_STATUS_OPTIONS} />
               <Select label="Added by" value={addedBy} onChange={(e) => setAddedBy(e.target.value as AddedBy)} options={ADDED_BY_OPTIONS} />
-              <Input label="Suggested by" value={suggestedBy} onChange={(e) => setSuggestedBy(e.target.value)} maxLength={200} />
+              <SuggestedByInput value={suggestedBy} onChange={setSuggestedBy} />
               <Input label="Rating (0 to 5)" inputMode="decimal" value={rating} onChange={(e) => setRating(e.target.value)} error={ratingError} />
               <Input label="Date watched" type="date" value={dateWatched} onChange={(e) => setDateWatched(e.target.value)} />
               {entry.kind === 'movie' && <Input label="Tags" hint="Comma separated" value={tags} onChange={(e) => setTags(e.target.value)} />}
@@ -106,7 +119,7 @@ function Editor({ entry, onClose }: { entry: Entry; onClose: () => void }) {
             {liveSeries && (
               <>
                 <hr className="w-full border-0 border-t border-border-subtle" />
-                <SeasonProgress series={liveSeries} onChange={(s) => { setLiveSeries(s); setStatus(s.status); }} />
+                <SeasonProgress series={liveSeries} onChange={(s) => { setLiveSeries(s); setStatus(s.status); initial.current.status = s.status; }} />
               </>
             )}
             {save.error && <Banner tone="error" title="Could not save.">{(save.error as Error).message}</Banner>}
@@ -114,6 +127,17 @@ function Editor({ entry, onClose }: { entry: Entry; onClose: () => void }) {
           </div>
         </div>
       </Modal>
+      <Dialog
+        open={confirmDiscard}
+        tone="danger"
+        title="Discard unsaved changes?"
+        confirmLabel="Discard"
+        cancelLabel="Keep editing"
+        onCancel={() => setConfirmDiscard(false)}
+        onConfirm={onClose}
+      >
+        <p>You changed details on {item.title} that have not been saved. Closing now will lose them.</p>
+      </Dialog>
       <Dialog
         open={confirmRemove}
         tone="danger"
