@@ -11,6 +11,7 @@ export type DashboardSection = 'watching' | 'newEpisodes' | 'upToDate' | 'upcomi
 export function dashboardSection(status: SeriesStatus, availability: Availability, airedEpisodes: number): DashboardSection | null {
   switch (status) {
     case 'WATCHING':
+    case 'REWATCHING':
       return 'watching';
     case 'UP_TO_DATE':
       return availability.unwatchedAired > 0 ? 'newEpisodes' : 'upToDate';

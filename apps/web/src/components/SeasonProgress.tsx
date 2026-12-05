@@ -7,6 +7,10 @@ import { useRefreshSeries, useUndoToast, useWatchedNext } from '../lib/useProgre
 import { RecentChanges } from './RecentChanges';
 import { Banner, Button, Input, Select } from './ui';
 
+/** Always the real TMDB season number, so a series that jumps from season 6 to 14 reads correctly. */
+const seasonLabel = (s: { seasonNumber: number; name: string | null }) =>
+  s.name && !new RegExp(`\\b${s.seasonNumber}\\b`).test(s.name) ? `Season ${s.seasonNumber} (${s.name})` : `Season ${s.seasonNumber}`;
+
 /**
  * Season-level progress. Every action saves immediately, so there is no "unsaved" state to lose.
  * No per-episode checkboxes: whole seasons plus an optional current season and episode.
@@ -90,7 +94,7 @@ export function SeasonProgress({ series, onChange }: { series: SeriesDTO; onChan
           value=""
           disabled={busy}
           onChange={(e) => { if (e.target.value !== '') through.mutate(e.target.value === 'none' ? null : Number(e.target.value)); }}
-          options={[{ value: '', label: 'Choose a season…' }, ...real.map((s) => ({ value: String(s.seasonNumber), label: `Season ${s.seasonNumber}` })), { value: 'none', label: 'Nothing yet' }]}
+          options={[{ value: '', label: 'Choose a season…' }, ...real.map((s) => ({ value: String(s.seasonNumber), label: seasonLabel(s) })), { value: 'none', label: 'Nothing yet' }]}
           className="w-52"
         />
         <Select
@@ -98,7 +102,7 @@ export function SeasonProgress({ series, onChange }: { series: SeriesDTO; onChan
           value={season}
           disabled={busy}
           onChange={(e) => { setSeason(e.target.value); if (e.target.value === '') setEpisode(''); }}
-          options={[{ value: '', label: 'None' }, ...tracked.filter((s) => !s.watched).map((s) => ({ value: String(s.seasonNumber), label: `Season ${s.seasonNumber}` }))]}
+          options={[{ value: '', label: 'None' }, ...tracked.filter((s) => !s.watched || String(s.seasonNumber) === season).map((s) => ({ value: String(s.seasonNumber), label: seasonLabel(s) }))]}
           className="w-44"
         />
         <Input

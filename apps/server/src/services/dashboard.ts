@@ -39,7 +39,7 @@ export function seriesItem(row: SeriesRow, today: Date) {
 
 export async function buildDashboard(today: Date = new Date()): Promise<DashboardDTO> {
   const [rows, movies, refresh] = await Promise.all([
-    prisma.series.findMany({ where: { status: { in: ['WATCHING', 'UP_TO_DATE', 'WISHLIST', 'ON_HOLD'] } }, include: seriesInclude }),
+    prisma.series.findMany({ where: { status: { in: ['WATCHING', 'REWATCHING', 'UP_TO_DATE', 'WISHLIST', 'ON_HOLD'] } }, include: seriesInclude }),
     prisma.movie.findMany({ where: { status: 'WISHLIST', releaseDate: { gt: today } }, include: movieInclude }),
     getRefreshStatus(),
   ]);

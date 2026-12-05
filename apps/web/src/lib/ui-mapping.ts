@@ -21,6 +21,7 @@ export function releaseState(tmdbStatus: string | null): ReleaseState | undefine
 export const SERIES_STATUS_OPTIONS: Array<{ value: SeriesStatus; label: string }> = [
   { value: 'WISHLIST', label: 'Wishlist' },
   { value: 'WATCHING', label: 'Watching' },
+  { value: 'REWATCHING', label: 'Rewatching' },
   { value: 'UP_TO_DATE', label: 'Up to date' },
   { value: 'ON_HOLD', label: 'On hold' },
   { value: 'COMPLETED', label: 'Completed' },
