@@ -3,10 +3,8 @@ import { CreateMovieSchema, ListQuerySchema, UpdateMovieSchema } from '@tulu/sha
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
 import { HttpError, handler, idParam, parse } from '../http.js';
-import { mapMovieDetails } from '../domain/tmdb-mapping.js';
-import { ensureGenres } from '../services/genres.js';
 import { movieInclude, toMovieDTO } from '../services/dto.js';
-import { tmdb } from '../services/tmdb.js';
+import { createMovieFromTmdb } from '../services/library.js';
 
 export const moviesRouter = Router();
 
@@ -36,29 +34,7 @@ moviesRouter.get(
 moviesRouter.post(
   '/',
   handler(async (req, res) => {
-    const input = parse(CreateMovieSchema, req.body);
-    if (await prisma.movie.findUnique({ where: { tmdbId: input.tmdbId } })) {
-      throw new HttpError(409, 'This movie is already in the library');
-    }
-    const { data } = await tmdb().get(`/movie/${input.tmdbId}`, {}, 24 * 60 * 60 * 1000);
-    const meta = mapMovieDetails(data as Record<string, unknown>);
-    const genreIds = await ensureGenres(meta.genres);
-    const row = await prisma.movie.create({
-      data: {
-        tmdbId: meta.tmdbId,
-        title: meta.title,
-        posterUrl: meta.posterUrl,
-        synopsis: meta.synopsis,
-        releaseDate: meta.releaseDate,
-        runtime: meta.runtime,
-        lastRefreshedAt: new Date(),
-        status: input.status,
-        addedBy: input.addedBy,
-        suggestedBy: input.suggestedBy ?? null,
-        genres: { create: genreIds.map((genreId) => ({ genreId })) },
-      },
-      include: movieInclude,
-    });
+    const row = await createMovieFromTmdb(parse(CreateMovieSchema, req.body));
     res.status(201).json(toMovieDTO(row));
   }),
 );

@@ -163,6 +163,7 @@ export interface ApiError { error: string; details?: unknown }
 export * from './progress';
 export * from './availability';
 export * from './dashboard';
+export * from './import';
 
 export const UpdateSeasonSchema = z.object({
   watched: z.boolean().optional(),

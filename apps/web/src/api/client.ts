@@ -1,6 +1,6 @@
 import { HealthSchema } from '@tulu/shared';
 import type {
-  ChangeDTO, CreateMovieInput, DashboardDTO, RefreshStatusDTO, RefreshSummary, CreateSeriesInput, GenreDTO, Health, MediaKind, MovieDTO, ProgressResult, SeriesDTO, SettingsDTO,
+  BackupDTO, BackupListDTO, ChangeDTO, CreateMovieInput, DashboardDTO, RefreshStatusDTO, RefreshSummary, CreateSeriesInput, GenreDTO, Health, MediaKind, MovieDTO, ProgressResult, SeriesDTO, SettingsDTO,
   TmdbSearchResponse, UpdateMovieInput, UpdateSeasonInput, UpdateSeriesInput,
 } from '@tulu/shared';
 
@@ -37,6 +37,11 @@ export const api = {
   settings: {
     get: () => request<SettingsDTO>('GET', '/api/settings'),
     save: (b: SettingsDTO) => request<SettingsDTO>('PUT', '/api/settings', b),
+  },
+  backups: {
+    list: () => request<BackupListDTO>('GET', '/api/backups'),
+    create: () => request<BackupListDTO & { created: BackupDTO }>('POST', '/api/backups'),
+    restore: (name: string) => request<BackupListDTO & { restored: string; safety: BackupDTO }>('POST', `/api/backups/${encodeURIComponent(name)}/restore`),
   },
   dashboard: () => request<DashboardDTO>('GET', '/api/dashboard'),
   refresh: {
