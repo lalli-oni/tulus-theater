@@ -5,6 +5,7 @@ import { api } from '../api/client';
 import { titleLinks } from '../lib/links';
 import { ADDED_BY_OPTIONS, MOVIE_STATUS_OPTIONS, SERIES_STATUS_OPTIONS, formatRuntime, releaseState } from '../lib/ui-mapping';
 import type { Entry } from './entries';
+import { ProviderIcon } from './ProviderIcon';
 import { SuggestedByInput } from './SuggestedByInput';
 import { SeasonProgress } from './SeasonProgress';
 import { Banner, Button, Dialog, Input, Modal, ReleaseBadge, Select, Textarea } from './ui';
@@ -94,18 +95,30 @@ function Editor({ entry, onClose }: { entry: Entry; onClose: () => void }) {
         }
       >
         <div className="flex gap-5 max-sm:flex-col">
-          {item.posterUrl && <img src={item.posterUrl} alt="" className="h-60 w-40 shrink-0 rounded-md object-cover max-sm:hidden" />}
+          <div className="flex shrink-0 flex-col items-start gap-3">
+            {item.posterUrl && <img src={item.posterUrl} alt="" className="h-60 w-40 rounded-md object-cover max-sm:hidden" />}
+            <div className="flex gap-2">
+              {titleLinks(entry.kind === 'series' ? 'tv' : 'movie', item.tmdbId, item.title).map((l) => (
+                <a
+                  key={l.provider}
+                  href={l.href}
+                  target="_blank"
+                  rel="noreferrer"
+                  title={`${l.label} (opens in a new tab)`}
+                  aria-label={`${l.label} (opens in a new tab)`}
+                  className="grid size-9 place-items-center rounded-md border border-border-subtle text-text-secondary hover:text-text-primary"
+                >
+                  <ProviderIcon provider={l.provider} />
+                </a>
+              ))}
+            </div>
+          </div>
           <div className="flex min-w-0 flex-1 flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2">
               {meta && <span className="tt-mono text-text-muted">{meta}</span>}
               {entry.kind === 'series' && releaseState(entry.item.tmdbStatus) && <ReleaseBadge state={releaseState(entry.item.tmdbStatus)!} />}
               {item.genres.map((g) => <span key={g.id} className="tt-badge tt-tone-silver">{g.name}</span>)}
             </div>
-            <p className="flex flex-wrap gap-x-4 gap-y-1 text-body-sm">
-              {titleLinks(entry.kind === 'series' ? 'tv' : 'movie', item.tmdbId, item.title).map((l) => (
-                <a key={l.label} href={l.href} target="_blank" rel="noreferrer" className="text-text-secondary underline hover:text-text-primary">{l.label}</a>
-              ))}
-            </p>
             {item.synopsis && <p className="text-body-lg text-text-secondary">{item.synopsis}</p>}
             <div className="grid gap-3" style={{ gridTemplateColumns: '1fr 1fr' }}>
               <Select label="Status" value={status} onChange={(e) => setStatus(e.target.value)} options={entry.kind === 'series' ? SERIES_STATUS_OPTIONS : MOVIE_STATUS_OPTIONS} />
