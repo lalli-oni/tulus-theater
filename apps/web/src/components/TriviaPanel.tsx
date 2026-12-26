@@ -48,7 +48,9 @@ export function TriviaPanel({ movieId, watched }: { movieId: number; watched: bo
 
   const data = trivia.data;
   const plain = data?.facts.filter((f) => !f.spoiler) ?? [];
+  const hiddenAccuracy = data?.accuracy?.spoiler ? [data.accuracy] : [];
   const spoilers = data?.facts.filter((f) => f.spoiler) ?? [];
+  const spoilerCount = spoilers.length + hiddenAccuracy.length;
 
   return (
     <section aria-label="Trivia" className="flex flex-col gap-3 rounded-md border border-border-subtle p-3">
@@ -89,14 +91,21 @@ export function TriviaPanel({ movieId, watched }: { movieId: number; watched: bo
         </>
       )}
 
+      {data?.accuracy && (!data.accuracy.spoiler || showSpoilers) && (
+        <div className="flex flex-col gap-1 rounded-md bg-surface-raised p-3">
+          <strong>How true is it?</strong>
+          <FactList facts={[data.accuracy]} onRate={(id, rating) => rate.mutate({ id, rating })} />
+        </div>
+      )}
+
       {plain.length > 0 && <FactList facts={plain} onRate={(id, rating) => rate.mutate({ id, rating })} />}
 
-      {spoilers.length > 0 && (
+      {spoilerCount > 0 && (
         <div className="flex flex-col gap-2">
           <Button variant="ghost" size="sm" className="self-start" onClick={() => setOverride(!showSpoilers)} aria-expanded={showSpoilers}>
-            {showSpoilers ? 'Hide spoilers' : `Show ${spoilers.length} spoiler${spoilers.length === 1 ? '' : 's'}`}
+            {showSpoilers ? 'Hide spoilers' : `Show ${spoilerCount} spoiler${spoilerCount === 1 ? '' : 's'}`}
           </Button>
-          {showSpoilers && <FactList facts={spoilers} onRate={(id, rating) => rate.mutate({ id, rating })} />}
+          {showSpoilers && spoilers.length > 0 && <FactList facts={spoilers} onRate={(id, rating) => rate.mutate({ id, rating })} />}
         </div>
       )}
 

@@ -28,7 +28,7 @@ afterAll(() => fs.rmSync(config.triviaDir, { recursive: true, force: true }));
 describe('parseClaudeOutput', () => {
   it('returns structured facts', () => {
     const out = parseClaudeOutput(ok({ facts: [{ text: 'Shot in twelve weeks on a tiny budget.', spoiler: false }] }));
-    expect(out).toEqual({ kind: 'structured', facts: [{ text: 'Shot in twelve weeks on a tiny budget.', spoiler: false }] });
+    expect(out).toEqual({ kind: 'structured', facts: [{ text: 'Shot in twelve weeks on a tiny budget.', spoiler: false }], accuracy: null });
   });
   it('falls back to the plain text when structured output is missing or invalid', () => {
     expect(parseClaudeOutput(ok(undefined, 'Some facts as text'))).toEqual({ kind: 'text', text: 'Some facts as text' });
@@ -67,6 +67,21 @@ describe('generateTrivia', () => {
     // Second call must not run Claude again.
     const boom: Runner = async (args) => { if (args[0] === '--version') return { stdout: '', code: 0 }; throw new Error('should not run'); };
     expect((await generateTrivia(movieId, false, { run: boom, findArticle: article })).facts).toHaveLength(2);
+  });
+
+  it('pins an accuracy note for films based on real events, and rates it', async () => {
+    const withAccuracy = { ...facts, accuracy: { text: 'Mostly faithful, but the trial was compressed into a single day.', spoiler: false, section: 'Historical accuracy' } };
+    const run = runner(ok(withAccuracy));
+    const res = await generateTrivia(movieId, false, { run, findArticle: article });
+    expect(res.accuracy?.sourceUrl).toBe('https://en.wikipedia.org/wiki/Test_Film#Historical_accuracy');
+    await setFactRating(movieId, res.accuracy!.id, 'MEH');
+    expect((await getTrivia(movieId, { run })).accuracy?.rating).toBe('MEH');
+    expect(res.facts.some((f) => f.id === res.accuracy!.id)).toBe(false);
+  });
+
+  it('has no accuracy note for fiction', async () => {
+    const res = await generateTrivia(movieId, false, { run: runner(ok({ ...facts, accuracy: null })), findArticle: article });
+    expect(res.accuracy).toBeNull();
   });
 
   it('shows plain text and saves nothing when structured output is unusable', async () => {

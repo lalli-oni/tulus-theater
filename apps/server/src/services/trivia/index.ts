@@ -24,14 +24,17 @@ async function loadMovie(movieId: number) {
   return m;
 }
 
+const withRating = <T extends { id: string }>(f: T, byFact: Map<string, TriviaRating>) => ({ ...f, rating: byFact.get(f.id) ?? null });
+
 async function toDTO(tmdbId: number, file: TriviaFile | null, run?: Runner): Promise<TriviaDTO> {
   const ratings = await prisma.triviaRating.findMany({ where: { tmdbId } });
   const byFact = new Map(ratings.map((r) => [r.factId, r.rating as TriviaRating]));
   const can = await claudeAvailable(run);
   return {
     status: file ? 'ready' : 'none',
-    facts: (file?.facts ?? []).map((f) => ({ ...f, rating: byFact.get(f.id) ?? null })),
+    facts: (file?.facts ?? []).map((f) => withRating(f, byFact)),
     article: file?.article ?? null,
+    accuracy: file?.accuracy ? withRating(file.accuracy, byFact) : null,
     generatedAt: file?.generatedAt ?? null,
     canGenerate: can,
     generateHint: can ? null : 'Claude Code is not installed or not on the PATH here, so new trivia cannot be written. Saved trivia still shows.',
@@ -68,6 +71,7 @@ export async function generateTrivia(movieId: number, force: boolean, deps: Triv
   const out = await generateFacts(movie, article.text.slice(0, MAX_ARTICLE_CHARS), deps.run);
   if (out.kind === 'text') return { ...(await toDTO(m.tmdbId, existing, deps.run)), rawText: out.text, thin: false };
 
+  const sourceFor = (section?: string) => (section ? `${article.url}#${encodeURIComponent(section.replace(/ /g, '_'))}` : article.url);
   const seen = new Set<string>();
   const kept = (existing?.facts ?? []).filter((f) => f.addedBy === 'manual');
   kept.forEach((f) => seen.add(f.id));
@@ -79,10 +83,13 @@ export async function generateTrivia(movieId: number, force: boolean, deps: Triv
       id,
       text: f.text,
       spoiler: f.spoiler,
-      sourceUrl: f.section ? `${article.url}#${encodeURIComponent(f.section.replace(/ /g, '_'))}` : article.url,
+      sourceUrl: sourceFor(f.section),
       addedBy: 'ai',
     });
   }
+  const accuracy = out.accuracy
+    ? { id: factId(out.accuracy.text), text: out.accuracy.text, spoiler: out.accuracy.spoiler, sourceUrl: sourceFor(out.accuracy.section), addedBy: 'ai' as const }
+    : null;
   const file: TriviaFile = {
     tmdbId: m.tmdbId,
     title: m.title,
@@ -90,6 +97,7 @@ export async function generateTrivia(movieId: number, force: boolean, deps: Triv
     article: { title: article.title, url: article.url, revisionId: article.revisionId },
     generatedAt: (deps.now ?? (() => new Date()))().toISOString(),
     facts: kept,
+    ...(accuracy && { accuracy }),
   };
   writeTrivia(file);
   return { ...(await toDTO(m.tmdbId, file, deps.run)), rawText: null, thin: false };
@@ -98,7 +106,7 @@ export async function generateTrivia(movieId: number, force: boolean, deps: Triv
 export async function setFactRating(movieId: number, id: string, rating: TriviaRating | null): Promise<void> {
   const m = await loadMovie(movieId);
   const file = readTrivia(m.tmdbId);
-  if (!file?.facts.some((f) => f.id === id)) throw new HttpError(404, 'Trivia fact not found');
+  if (!file || ![...file.facts, ...(file.accuracy ? [file.accuracy] : [])].some((f) => f.id === id)) throw new HttpError(404, 'Trivia fact not found');
   if (rating === null) await prisma.triviaRating.deleteMany({ where: { tmdbId: m.tmdbId, factId: id } });
   else {
     await prisma.triviaRating.upsert({

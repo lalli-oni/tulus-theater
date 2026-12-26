@@ -17,6 +17,14 @@ export const GeneratedFactsSchema = z.object({
       }),
     )
     .max(15),
+  /** Only for films based on or inspired by real events and only when the article discusses accuracy. */
+  accuracy: z
+    .object({
+      text: z.string().trim().min(20).max(600),
+      spoiler: z.boolean(),
+      section: z.string().trim().max(120).optional(),
+    })
+    .nullish(),
 });
 export type GeneratedFacts = z.infer<typeof GeneratedFactsSchema>;
 
@@ -36,6 +44,16 @@ export const GENERATED_FACTS_JSON_SCHEMA = {
         },
         required: ['text', 'spoiler'],
       },
+    },
+    accuracy: {
+      type: ['object', 'null'],
+      description: 'How the film compares to the real events it is based on. Null if it is not based on real events or the article says nothing about accuracy.',
+      properties: {
+        text: { type: 'string' },
+        spoiler: { type: 'boolean' },
+        section: { type: 'string' },
+      },
+      required: ['text', 'spoiler'],
     },
   },
   required: ['facts'],
@@ -60,6 +78,8 @@ export const TriviaFileSchema = z.object({
   article: z.object({ title: z.string(), url: z.string().url(), revisionId: z.number().int().nullable() }).nullable(),
   generatedAt: z.string(),
   facts: z.array(TriviaFactSchema),
+  /** How the film compares to the real events behind it. Absent for fiction. */
+  accuracy: TriviaFactSchema.nullish(),
 });
 export type TriviaFile = z.infer<typeof TriviaFileSchema>;
 
@@ -72,6 +92,8 @@ export interface TriviaDTO {
   status: 'ready' | 'none';
   facts: TriviaFactDTO[];
   article: TriviaFile['article'];
+  /** Pinned "how true is it" note for films based on real events. */
+  accuracy: TriviaFactDTO | null;
   generatedAt: string | null;
   /** Whether this computer can generate trivia (Claude Code installed). */
   canGenerate: boolean;
