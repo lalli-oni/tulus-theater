@@ -1,10 +1,11 @@
 import { Router } from 'express';
-import { CreateMovieSchema, ListQuerySchema, UpdateMovieSchema } from '@tulu/shared';
+import { CreateMovieSchema, ListQuerySchema, SetTriviaRatingSchema, UpdateMovieSchema } from '@tulu/shared';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
 import { HttpError, handler, idParam, parse } from '../http.js';
 import { movieInclude, toMovieDTO } from '../services/dto.js';
 import { createMovieFromTmdb } from '../services/library.js';
+import { generateTrivia, getTrivia, setFactRating } from '../services/trivia/index.js';
 
 export const moviesRouter = Router();
 
@@ -28,6 +29,29 @@ moviesRouter.get(
     const row = await prisma.movie.findUnique({ where: { id: idParam(req) }, include: movieInclude });
     if (!row) throw new HttpError(404, 'Movie not found');
     res.json(toMovieDTO(row));
+  }),
+);
+
+moviesRouter.get(
+  '/:id/trivia',
+  handler(async (req, res) => {
+    res.json(await getTrivia(idParam(req)));
+  }),
+);
+
+moviesRouter.post(
+  '/:id/trivia/generate',
+  handler(async (req, res) => {
+    res.json(await generateTrivia(idParam(req), req.query.force === '1'));
+  }),
+);
+
+moviesRouter.put(
+  '/:id/trivia/:factId/rating',
+  handler(async (req, res) => {
+    const { rating } = parse(SetTriviaRatingSchema, req.body);
+    await setFactRating(idParam(req), String(req.params.factId), rating);
+    res.status(204).end();
   }),
 );
 

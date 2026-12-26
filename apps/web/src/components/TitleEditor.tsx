@@ -8,6 +8,7 @@ import type { Entry } from './entries';
 import { ProviderIcon } from './ProviderIcon';
 import { SuggestedByInput } from './SuggestedByInput';
 import { SeasonProgress } from './SeasonProgress';
+import { TriviaPanel } from './TriviaPanel';
 import { Banner, Button, Dialog, Input, Modal, ReleaseBadge, Select, Textarea } from './ui';
 
 export function TitleEditor({ entry, onClose }: { entry: Entry | null; onClose: () => void }) {
@@ -129,6 +130,7 @@ function Editor({ entry, onClose }: { entry: Entry; onClose: () => void }) {
               {entry.kind === 'movie' && <Input label="Tags" hint="Comma separated" value={tags} onChange={(e) => setTags(e.target.value)} />}
             </div>
             <Textarea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
+            {entry.kind === 'movie' && <TriviaPanel movieId={entry.item.id} />}
             {liveSeries && (
               <>
                 <hr className="w-full border-0 border-t border-border-subtle" />
