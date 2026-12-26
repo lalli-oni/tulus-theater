@@ -5,7 +5,7 @@ export const ADDED_BY = ['ALECHA', 'LALLI', 'UNKNOWN'] as const;
 export const AddedBySchema = z.enum(ADDED_BY);
 export type AddedBy = z.infer<typeof AddedBySchema>;
 
-export const SERIES_STATUS = ['WISHLIST', 'WATCHING', 'UP_TO_DATE', 'ON_HOLD', 'COMPLETED', 'DROPPED'] as const;
+export const SERIES_STATUS = ['WISHLIST', 'WATCHING', 'REWATCHING', 'UP_TO_DATE', 'ON_HOLD', 'COMPLETED', 'DROPPED'] as const;
 export const SeriesStatusSchema = z.enum(SERIES_STATUS);
 export type SeriesStatus = z.infer<typeof SeriesStatusSchema>;
 

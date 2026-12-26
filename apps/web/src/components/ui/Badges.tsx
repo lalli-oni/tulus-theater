@@ -9,6 +9,7 @@ interface StatusDef { label: string; tone: Tone; moon: MoonPhase; live?: boolean
 export const SERIES_STATUS: Record<SeriesStatusKey, StatusDef> = {
   wishlist: { label: 'Wishlist', tone: 'violet', moon: 'new' },
   watching: { label: 'Watching', tone: 'emerald', moon: 'waxing-crescent', live: true },
+  rewatching: { label: 'Rewatch', tone: 'violet', moon: 'waning-gibbous' },
   'up-to-date': { label: 'Up to date', tone: 'emerald', moon: 'waxing-gibbous' },
   'on-hold': { label: 'On hold', tone: 'amber', moon: 'first-quarter' },
   completed: { label: 'Completed', tone: 'silver', moon: 'full' },

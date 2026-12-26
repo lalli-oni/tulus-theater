@@ -1,3 +1,4 @@
+import { SuggestedByInput } from './SuggestedByInput';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AddedBy, MediaKind, TmdbSearchResult } from '@tulu/shared';
@@ -109,7 +110,7 @@ export function AddTitleModal({ kind, open, defaultStatus, onClose, onAdded }: {
             <Select label="Added by" value={addedBy} onChange={(e) => setAddedBy(e.target.value as AddedBy)} options={ADDED_BY_OPTIONS} />
             <Select label="Status" value={status} onChange={(e) => setStatus(e.target.value)} options={kind === 'tv' ? SERIES_STATUS_OPTIONS : MOVIE_STATUS_OPTIONS} />
           </div>
-          <Input label="Suggested by" hint="Optional. Who recommended it?" value={suggestedBy} onChange={(e) => setSuggestedBy(e.target.value)} maxLength={200} />
+          <SuggestedByInput hint="Optional. Who recommended it?" value={suggestedBy} onChange={setSuggestedBy} />
           {add.error && <Banner tone="error" title="Could not add it.">{(add.error as Error).message}</Banner>}
         </div>
       )}

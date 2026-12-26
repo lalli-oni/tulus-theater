@@ -4,6 +4,12 @@ import type { ProgressSeason } from './progress';
 
 const s = (seasonNumber: number, episodeCount: number | null, watched = false, tracked = true): ProgressSeason => ({ seasonNumber, episodeCount, watched, tracked });
 
+describe('autoStatus and rewatching', () => {
+  it('never changes a rewatch', () => {
+    expect(autoStatus({ seasons: [s(1, 3, true)], currentSeason: null, currentEpisode: null, status: 'REWATCHING', tmdbStatus: 'Ended' })).toBeNull();
+  });
+});
+
 describe('computeProgress', () => {
   it('handles seasons with different episode counts', () => {
     const r = computeProgress({ seasons: [s(1, 9, true), s(2, 10, true), s(3, 8)], currentSeason: null, currentEpisode: null });
@@ -16,12 +22,12 @@ describe('computeProgress', () => {
   it('clamps a current episode beyond the season length', () => {
     expect(computeProgress({ seasons: [s(1, 5)], currentSeason: 1, currentEpisode: 9 }).watchedEpisodes).toBe(5);
   });
-  it('ignores specials unless they are tracked', () => {
+  it('keeps specials out of the episode totals whether or not they are tracked', () => {
     const base = [s(0, 3, true, false), s(1, 8, true)];
     expect(computeProgress({ seasons: base, currentSeason: null, currentEpisode: null }).totalEpisodes).toBe(8);
     const tracked = [s(0, 3, false, true), s(1, 8, true)];
     const r = computeProgress({ seasons: tracked, currentSeason: null, currentEpisode: null });
-    expect(r.totalEpisodes).toBe(11);
+    expect(r.totalEpisodes).toBe(8);
     expect(r.allTrackedWatched).toBe(false);
   });
   it('ignores announced seasons with no episodes when judging "all watched"', () => {
@@ -37,7 +43,20 @@ describe('computeProgress', () => {
   });
 });
 
+describe('computeProgress and specials', () => {
+  it('counts regular seasons only: a finished 18-episode series with specials is 18 of 18', () => {
+    const r = computeProgress({ seasons: [s(0, 25), s(1, 9, true), s(2, 9, true)], currentSeason: null, currentEpisode: null });
+    expect(r).toMatchObject({ watchedEpisodes: 18, totalEpisodes: 18, mainWatched: true });
+  });
+  it('does not count a leftover specials position', () => {
+    expect(computeProgress({ seasons: [s(0, 25), s(1, 9, true), s(2, 9, true)], currentSeason: 0, currentEpisode: 1 }).watchedEpisodes).toBe(18);
+  });
+});
+
 describe('validateCurrent', () => {
+  it('rejects specials as a current position', () => {
+    expect(validateCurrent([s(0, 5), s(1, 8)], 0, 1)).toMatch(/Specials/);
+  });
   const seasons = [s(1, 9), s(2, 10)];
   it('accepts valid pairs and clears', () => {
     expect(validateCurrent(seasons, 2, 4)).toBeNull();
@@ -86,10 +105,20 @@ describe('nextEpisode / advanceOne', () => {
   it('works with uneven season lengths and one-episode seasons', () => {
     expect(advanceOne(input([s(1, 1), s(2, 24)]))).toMatchObject({ watchedSeasons: [1] });
   });
-  it('offers specials only after the regular seasons', () => {
-    const seasons = [s(0, 2), s(1, 3, true)];
-    expect(nextEpisode(input(seasons))).toMatchObject({ season: 0, episode: 1 });
+  it('never offers specials, even when every regular season is watched', () => {
+    expect(nextEpisode(input([s(0, 2), s(1, 3, true)]))).toBeNull();
     expect(nextEpisode(input([s(0, 2), s(1, 3)]))).toMatchObject({ season: 1, episode: 1 });
+  });
+  it('ignores a leftover specials position', () => {
+    expect(nextEpisode({ seasons: [s(0, 25), s(1, 9, true), s(2, 9, true)], currentSeason: 0, currentEpisode: 1 })).toBeNull();
+  });
+  it('uses real season numbers when seasons are split', () => {
+    const seasons = [s(1, 5, true), s(6, 5, true), s(14, 5)];
+    expect(nextEpisode(input(seasons))).toMatchObject({ season: 14, episode: 1 });
+  });
+  it('does not skip to an earlier season when the next episode has not aired', () => {
+    const seasons = [s(1, 5), s(2, 5)];
+    expect(nextEpisode({ seasons, currentSeason: 2, currentEpisode: 3 }, (se, ep) => !(se === 2 && ep === 4))).toBeNull();
   });
   it('returns null when everything is watched, nothing is tracked, or counts are unknown', () => {
     expect(nextEpisode(input([s(1, 3, true)]))).toBeNull();
