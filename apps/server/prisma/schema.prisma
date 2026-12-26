@@ -136,6 +136,17 @@ model MovieTag {
   @@id([movieId, tagId])
 }
 
+// Shared 3-level rating of a trivia fact (UP | MEH | DOWN). Facts live in data/trivia/<tmdbId>.json;
+// ratings stay here because they are personal and the trivia files may be published.
+model TriviaRating {
+  tmdbId    Int
+  factId    String
+  rating    String
+  updatedAt DateTime @updatedAt
+
+  @@id([tmdbId, factId])
+}
+
 model TmdbCache {
   key       String   @id
   payload   String

@@ -2,6 +2,7 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 import type { ZodTypeAny, z } from 'zod';
 import { ZodError } from 'zod';
 import { TmdbError } from './services/tmdb.js';
+import { TriviaError } from './services/trivia/claude.js';
 
 export class HttpError extends Error {
   constructor(public status: number, message: string, public details?: unknown) {
@@ -33,6 +34,10 @@ export function errorMiddleware(err: unknown, _req: Request, res: Response, _nex
   if (err instanceof ZodError) return void res.status(400).json({ error: 'Invalid input', details: err.flatten() });
   if (err instanceof TmdbError) {
     const status = err.code === 'not_configured' ? 503 : err.code === 'not_found' ? 404 : 502;
+    return void res.status(status).json({ error: err.message, code: err.code });
+  }
+  if (err instanceof TriviaError) {
+    const status = err.code === 'claude_missing' ? 503 : 502;
     return void res.status(status).json({ error: err.message, code: err.code });
   }
   console.error(err);

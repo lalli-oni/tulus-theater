@@ -3,3 +3,6 @@ dist/
 .env
 apps/server/data/*
 !apps/server/data/.gitkeep
+
+# Trivia files are meant to be committed, but test output is not.
+data/test-trivia/

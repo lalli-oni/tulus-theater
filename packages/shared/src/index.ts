@@ -241,3 +241,4 @@ export interface DashboardDTO {
   upcoming: DashboardUpcomingItem[];
   refresh: RefreshStatusDTO;
 }
+export * from './trivia';

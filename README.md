@@ -44,6 +44,8 @@ The TMDB key lives only in `.env` on the server and is never sent to the browser
 4. **Everyday use.** Add titles with TMDB search, mark seasons or the next episode watched, and use Undo (Settings, Recent changes) if an automatic status change is wrong. The Dashboard shows what is new.
 5. **Backups.** The app saves a copy of the database once a day on launch and keeps the newest 14. Settings has Back up now and Restore. Restoring first saves a copy of the current library, so a restore can be reversed too. Backups are plain SQLite files in `apps/server/data/backups/` (set `BACKUP_DIR` in `.env` to move them, for example into a synced folder). A backup from an older version of the app may need `npm run db:deploy` after restoring.
 
+6. **Movie trivia (optional).** Open a movie and press Trivia, then Find trivia. The app fetches the movie's Wikipedia article and asks your local [Claude Code](https://code.claude.com) to pick fun facts from it. No API key is needed: install Claude Code and sign in once (run `claude`). It uses your Claude plan's limits, once per movie. Facts are saved in `data/trivia/<tmdbId>.json` (see that folder's README for the license) and rated with thumbs up, meh or thumbs down; spoilers stay hidden until you tap. Without Claude Code you still see saved trivia. On Windows, set `CLAUDE_BIN` in `.env` if the app cannot find `claude`.
+
 ## Not built yet
 
 An in-app CSV import (issue #18) is deferred: the seed script covers the one-off import. Automatic watch sync is planned for v2 (issues #5, #9 to #13).

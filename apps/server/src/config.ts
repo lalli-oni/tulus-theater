@@ -16,6 +16,11 @@ export function resolveDatabaseFile(url: string | undefined): string {
 const databaseFile = resolveDatabaseFile(process.env.DATABASE_URL);
 
 export const config = {
+  /** One JSON file per movie lives here (see @tulu/shared TriviaFile). Meant to be committed. */
+  triviaDir: path.resolve(here, '../../..', process.env.TRIVIA_DIR ?? 'data/trivia'),
+  /** Claude Code executable used to write trivia. On Windows set this to the full path of claude.exe if "claude" is not found. */
+  claudeBin: process.env.CLAUDE_BIN ?? 'claude',
+  claudeModel: process.env.CLAUDE_MODEL ?? 'haiku',
   databaseFile,
   /** Backups live next to the database unless BACKUP_DIR says otherwise (relative paths are relative to the data folder). */
   backupDir: path.resolve(path.dirname(databaseFile), process.env.BACKUP_DIR ?? 'backups'),

@@ -1,7 +1,7 @@
 import { HealthSchema } from '@tulu/shared';
 import type {
   BackupDTO, BackupListDTO, ChangeDTO, CreateMovieInput, DashboardDTO, RefreshStatusDTO, RefreshSummary, CreateSeriesInput, GenreDTO, Health, MediaKind, MovieDTO, ProgressResult, SeriesDTO, SettingsDTO,
-  TmdbSearchResponse, UpdateMovieInput, UpdateSeasonInput, UpdateSeriesInput,
+  TmdbSearchResponse, TriviaDTO, TriviaGenerateResult, TriviaRating, UpdateMovieInput, UpdateSeasonInput, UpdateSeriesInput,
 } from '@tulu/shared';
 
 export class ApiRequestError extends Error {
@@ -65,5 +65,8 @@ export const api = {
     create: (b: CreateMovieInput) => request<MovieDTO>('POST', '/api/movies', b),
     update: (id: number, b: UpdateMovieInput) => request<MovieDTO>('PATCH', `/api/movies/${id}`, b),
     remove: (id: number) => request<void>('DELETE', `/api/movies/${id}`),
+    trivia: (id: number) => request<TriviaDTO>('GET', `/api/movies/${id}/trivia`),
+    generateTrivia: (id: number, force = false) => request<TriviaGenerateResult>('POST', `/api/movies/${id}/trivia/generate${force ? '?force=1' : ''}`),
+    rateTrivia: (id: number, factId: string, rating: TriviaRating | null) => request<void>('PUT', `/api/movies/${id}/trivia/${encodeURIComponent(factId)}/rating`, { rating }),
   },
 };
