@@ -11,4 +11,9 @@ describe('titleLinks', () => {
   it('uses the movie path for movies', () => {
     expect(titleLinks('movie', 603, 'The Matrix')[0]!.href).toBe('https://www.themoviedb.org/movie/603');
   });
+  it('adds Letterboxd for movies only, and a TMDB recommendations link for both', () => {
+    expect(titleLinks('movie', 603, 'The Matrix').find((l) => l.provider === 'letterboxd')!.href).toBe('https://letterboxd.com/tmdb/603/');
+    expect(titleLinks('tv', 1, 'X').some((l) => l.provider === 'letterboxd')).toBe(false);
+    expect(titleLinks('tv', 1, 'X').find((l) => l.provider === 'similar')!.href).toBe('https://www.themoviedb.org/tv/1/recommendations');
+  });
 });
