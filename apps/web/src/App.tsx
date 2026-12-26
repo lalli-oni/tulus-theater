@@ -13,8 +13,8 @@ export function App() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Dashboard />} />
-        <Route path="series" element={<Library kind="tv" />} />
-        <Route path="movies" element={<Library kind="movie" />} />
+        <Route path="series" element={<Library key="tv" kind="tv" />} />
+        <Route path="movies" element={<Library key="movie" kind="movie" />} />
         <Route path="wishlist" element={<Wishlist />} />
         <Route path="settings" element={<Settings />} />
         <Route path="unknowns" element={<Unknowns />} />
