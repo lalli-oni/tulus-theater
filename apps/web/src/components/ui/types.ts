@@ -4,7 +4,7 @@ export type IconName =
 export type MoonPhase =
   | 'new' | 'waxing-crescent' | 'first-quarter' | 'waxing-gibbous' | 'full'
   | 'waning-gibbous' | 'last-quarter' | 'waning-crescent';
-export type SeriesStatusKey = 'wishlist' | 'watching' | 'up-to-date' | 'on-hold' | 'completed' | 'dropped';
+export type SeriesStatusKey = 'wishlist' | 'watching' | 'rewatching' | 'up-to-date' | 'on-hold' | 'completed' | 'dropped';
 export type MovieStatusKey = 'wishlist' | 'watched' | 'dropped';
 export type ReleaseState = 'returning' | 'ended' | 'canceled' | 'in-production';
 export type Person = 'alecha' | 'lalli' | 'unknown';

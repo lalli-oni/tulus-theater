@@ -267,7 +267,7 @@ I will run typecheck, lint and the relevant tests after each phase and report wh
 
 ## 10. Status and handoff (for the next phase thread)
 
-Each phase is done in its own thread. Phases A, B, C merged; Phase D is in review.
+Each phase is done in its own thread. Phases A to D are merged; Phase E is in review.
 
 **Where things live**
 - Pure logic (tested): `packages/shared/src/progress.ts` (progress, `nextEpisode`, `advanceOne`, `autoStatus`), `availability.ts` (`airedCountForSeason`, `computeAvailability`, `makeIsAired`, `upcomingFor`), `dashboard.ts` (`dashboardSection`), `apps/server/src/domain/tmdb-mapping.ts`.
@@ -285,4 +285,12 @@ Each phase is done in its own thread. Phases A, B, C merged; Phase D is in revie
 - Dashboard sections follow the personal status only: Currently Watching (Watching), New episodes available (Up to date with aired unwatched episodes), Up to date (with next date or nothing), Upcoming releases (wishlist/on hold series with nothing aired, and wishlisted movies with a future date; "Date not announced" when there is no date).
 - TMDB data still never changes status. To switch that on later, add the step in `refreshSeries` after the database update, run it through `runProgressAction` so it is logged and undoable, and gate it behind a new Settings toggle (default off). The undo log already supports it.
 
-**Phase E scope (next)**: CSV import / seed script, backup and restore, polish, README.
+**Phase E (v1 complete once merged)**
+- Seed (#17): `npm run seed -- <folder> [--dry-run] [--added-by X] [--report file]`, `--undo` removes the last seed. Pure pieces in `apps/server/src/domain/`: `csv.ts`, `import-rows.ts` (layout detection for the four sheet tabs plus a generic title/type/status CSV, status mapping, date parsing, merge by normalised title), `import-match.ts` (exact, ambiguous, close, none, no-type), `import-progress.ts`, `seed-report.ts`. Services: `services/import.ts` (`buildPreview`, `commitImport`, `undoLastImport`) and `services/library.ts` (`createSeriesFromTmdb` / `createMovieFromTmdb`, now shared with the add routes).
+- Seed rules: only exact, ambiguous (first exact hit) and close (similarity 0.85 or more) matches are written. Untyped rows (no Series/Movie) and no-match rows only go in the report. Unknown owner is `UNKNOWN`. Form timestamps become `dateAdded`; "year watched" becomes a note, not a date. Up to date or Completed series get finished seasons marked watched, and a season still airing gets a position instead, so nothing shows as "new". Panel shows marked "haven't watched number N" get seasons before N marked watched.
+- Undo of an import: the last batch's ids are kept in `AppSetting` (`import.lastBatch`); undo deletes exactly those titles. A `pre-import` backup is taken before every write.
+- Backup (#19): `services/backup.ts`, `VACUUM INTO` copies named `theater-YYYYMMDD-HHMMSS-<kind>.db` in `data/backups` (`BACKUP_DIR` overrides). Daily auto backup on launch (keeps 14), manual (kept), `pre-restore` and `pre-import` (keep 5 each). Restore validates the name and SQLite header, saves a `pre-restore` copy, disconnects Prisma, copies the file over, reconnects. UI: `components/BackupPanel.tsx` in Settings. Restoring a backup made by an older schema needs `npm run db:deploy`; there is no automatic schema check.
+- Deferred by Þór: in-app CSV import (#18). The parser and preview/commit services are reusable for it: add routes plus a review table. Kept open for later.
+- Not verified against live TMDB in this thread (no key in the cloud environment): the first real seed is Þór's; run with `--dry-run` first.
+
+**Next**: Phase F (watch sync, v2) starting with #9 (review queue, ingest API, per-run undo). Backups and the undo conventions above should be reused there.

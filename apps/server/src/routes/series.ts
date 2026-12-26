@@ -4,12 +4,10 @@ import type { ProgressResult } from '@tulu/shared';
 import type { Prisma } from '@prisma/client';
 import { prisma } from '../db.js';
 import { HttpError, handler, idParam, parse } from '../http.js';
-import { mapTvDetails } from '../domain/tmdb-mapping.js';
-import { ensureGenres } from '../services/genres.js';
 import { seriesInclude, toSeriesDTO } from '../services/dto.js';
 import { runProgressAction } from '../services/progress.js';
-import { refreshEpisodes, refreshSeries } from '../services/refresh.js';
-import { tmdb } from '../services/tmdb.js';
+import { createSeriesFromTmdb } from '../services/library.js';
+import { refreshSeries } from '../services/refresh.js';
 
 export const seriesRouter = Router();
 
@@ -39,49 +37,8 @@ seriesRouter.get(
 seriesRouter.post(
   '/',
   handler(async (req, res) => {
-    const input = parse(CreateSeriesSchema, req.body);
-    if (await prisma.series.findUnique({ where: { tmdbId: input.tmdbId } })) {
-      throw new HttpError(409, 'This series is already in the library');
-    }
-    const { data } = await tmdb().get(`/tv/${input.tmdbId}`, {}, 24 * 60 * 60 * 1000);
-    const meta = mapTvDetails(data as Record<string, unknown>);
-    const genreIds = await ensureGenres(meta.genres);
-    const row = await prisma.series.create({
-      data: {
-        tmdbId: meta.tmdbId,
-        title: meta.title,
-        posterUrl: meta.posterUrl,
-        synopsis: meta.synopsis,
-        tmdbStatus: meta.tmdbStatus,
-        numberOfSeasons: meta.numberOfSeasons,
-        numberOfEpisodes: meta.numberOfEpisodes,
-        episodeRuntime: meta.episodeRuntime,
-        nextEpisodeAirDate: meta.nextEpisodeAirDate,
-        nextEpisodeSeason: meta.nextEpisodeSeason,
-        nextEpisodeNumber: meta.nextEpisodeNumber,
-        lastRefreshedAt: new Date(),
-        status: input.status,
-        addedBy: input.addedBy,
-        suggestedBy: input.suggestedBy ?? null,
-        genres: { create: genreIds.map((genreId) => ({ genreId })) },
-        // Specials (season 0) are tracked by default; they never hold back Up to date or Completed.
-        seasons: {
-          create: meta.seasons.map((s) => ({
-            seasonNumber: s.seasonNumber,
-            name: s.name,
-            episodeCount: s.episodeCount,
-            airDate: s.airDate,
-            tracked: true,
-          })),
-        },
-      },
-      include: seriesInclude,
-    });
-    // Cache episode air dates right away so availability works from the first view. Best effort:
-    // a failure is recorded on the series and shown as a banner, and does not block adding it.
-    const errors = await refreshEpisodes(row.id, row.tmdbId, tmdb(), new Date(), false).catch((e: unknown) => [e instanceof Error ? e.message : 'Could not cache episodes']);
-    if (errors.length) await prisma.series.update({ where: { id: row.id }, data: { lastRefreshError: errors.join('; ') } });
-    res.status(201).json(toSeriesDTO(await load(row.id)));
+    const row = await createSeriesFromTmdb(parse(CreateSeriesSchema, req.body));
+    res.status(201).json(toSeriesDTO(row));
   }),
 );
 

@@ -94,6 +94,18 @@ export function EntryCard({ entry, variant, onOpen }: { entry: Entry; variant: '
       <span className="tt-mono">{code}</span>
     </button>
   );
+  // Finished series get a rewatch button instead of an episode button. Rewatches ignore episode progress.
+  const rewatchButton = entry.kind === 'series' && (entry.item.status === 'COMPLETED' || entry.item.status === 'REWATCHING') && (
+    <button
+      type="button"
+      className="tt-btn tt-btn-sm tt-btn-secondary pointer-events-auto shadow-md"
+      disabled={change.isPending}
+      onClick={() => change.mutate(entry.item.status === 'COMPLETED' ? 'REWATCHING' : 'COMPLETED')}
+    >
+      <Icon name={entry.item.status === 'COMPLETED' ? 'returning' : 'check'} size={16} />
+      {entry.item.status === 'COMPLETED' ? 'Rewatch' : 'Finished rewatch'}
+    </button>
+  );
   const hoverOnly = 'opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100';
 
   return (
@@ -102,11 +114,13 @@ export function EntryCard({ entry, variant, onOpen }: { entry: Entry; variant: '
       {variant === 'grid' ? (
         <div className="pointer-events-none absolute inset-x-0 top-0 flex flex-col items-center justify-end gap-1 p-2" style={{ aspectRatio: '2 / 3' }}>
           {watchButton}
+          {rewatchButton && <div className={entry.item.status === 'COMPLETED' ? hoverOnly : undefined}>{rewatchButton}</div>}
           <div className={hoverOnly}>{select}</div>
         </div>
       ) : (
         <div className="absolute bottom-2 right-3 flex items-center gap-2">
           {watchButton}
+          {rewatchButton && <div className={entry.item.status === 'COMPLETED' ? hoverOnly : undefined}>{rewatchButton}</div>}
           <div className={hoverOnly}>{select}</div>
         </div>
       )}

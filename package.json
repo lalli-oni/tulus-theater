@@ -11,6 +11,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "test": "npm run test --workspaces --if-present",
+    "seed": "npm run seed -w @tulu/server --",
+    "db:deploy": "npm run db:deploy -w @tulu/server",
     "db:generate": "npm run db:generate -w @tulu/server",
     "db:migrate": "npm run db:migrate -w @tulu/server",
     "db:studio": "npm run db:studio -w @tulu/server"
