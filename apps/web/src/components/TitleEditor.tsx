@@ -97,7 +97,7 @@ function Editor({ entry, onClose }: { entry: Entry; onClose: () => void }) {
         <div className="flex gap-5 max-sm:flex-col">
           <div className="flex shrink-0 flex-col items-start gap-3">
             {item.posterUrl && <img src={item.posterUrl} alt="" className="h-60 w-40 rounded-md object-cover max-sm:hidden" />}
-            <div className="flex gap-2">
+            <div className="flex max-w-40 flex-wrap gap-2">
               {titleLinks(entry.kind === 'series' ? 'tv' : 'movie', item.tmdbId, item.title).map((l) => (
                 <a
                   key={l.provider}
@@ -106,7 +106,7 @@ function Editor({ entry, onClose }: { entry: Entry; onClose: () => void }) {
                   rel="noreferrer"
                   title={`${l.label} (opens in a new tab)`}
                   aria-label={`${l.label} (opens in a new tab)`}
-                  className="grid size-9 place-items-center rounded-md border border-border-subtle text-text-secondary hover:text-text-primary"
+                  className="grid size-9 shrink-0 place-items-center rounded-md border border-border-subtle text-text-secondary hover:text-text-primary"
                 >
                   <ProviderIcon provider={l.provider} />
                 </a>
