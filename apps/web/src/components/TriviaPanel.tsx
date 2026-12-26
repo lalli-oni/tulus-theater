@@ -10,14 +10,18 @@ const RATINGS: Array<{ value: TriviaRating; emoji: string; label: string }> = [
   { value: 'DOWN', emoji: '👎', label: 'Not good' },
 ];
 
-/** Spoiler-free facts show right away. Facts that give away the plot stay behind a tap. */
-export function TriviaPanel({ movieId }: { movieId: number }) {
+/**
+ * Spoiler-free facts always show. Spoilers show by default once the movie is marked watched, and stay behind a tap before that.
+ * The button overrides the default either way, so a mistake can be fixed without changing the status.
+ */
+export function TriviaPanel({ movieId, watched }: { movieId: number; watched: boolean }) {
   const qc = useQueryClient();
   const key = ['trivia', movieId];
   const [open, setOpen] = useState(false);
   const [rawText, setRawText] = useState<string | null>(null);
   const [thin, setThin] = useState(false);
-  const [showSpoilers, setShowSpoilers] = useState(false);
+  const [override, setOverride] = useState<boolean | null>(null);
+  const showSpoilers = override ?? watched;
 
   const trivia = useQuery({ queryKey: key, queryFn: () => api.movies.trivia(movieId), enabled: open });
 
@@ -89,7 +93,7 @@ export function TriviaPanel({ movieId }: { movieId: number }) {
 
       {spoilers.length > 0 && (
         <div className="flex flex-col gap-2">
-          <Button variant="ghost" size="sm" className="self-start" onClick={() => setShowSpoilers((v) => !v)} aria-expanded={showSpoilers}>
+          <Button variant="ghost" size="sm" className="self-start" onClick={() => setOverride(!showSpoilers)} aria-expanded={showSpoilers}>
             {showSpoilers ? 'Hide spoilers' : `Show ${spoilers.length} spoiler${spoilers.length === 1 ? '' : 's'}`}
           </Button>
           {showSpoilers && <FactList facts={spoilers} onRate={(id, rating) => rate.mutate({ id, rating })} />}

@@ -130,7 +130,7 @@ function Editor({ entry, onClose }: { entry: Entry; onClose: () => void }) {
               {entry.kind === 'movie' && <Input label="Tags" hint="Comma separated" value={tags} onChange={(e) => setTags(e.target.value)} />}
             </div>
             <Textarea label="Notes" value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} />
-            {entry.kind === 'movie' && <TriviaPanel movieId={entry.item.id} />}
+            {entry.kind === 'movie' && <TriviaPanel movieId={entry.item.id} watched={status === 'WATCHED'} />}
             {liveSeries && (
               <>
                 <hr className="w-full border-0 border-t border-border-subtle" />
