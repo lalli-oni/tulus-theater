@@ -1,0 +1,61 @@
+/* Search row: search and the funnel stay at the top of the list; the panel floats over it and scrolls by itself */
+.fx-row-bar { --fx-pad: 32px; position: sticky; top: 0; z-index: 35; display: flex; align-items: center; gap: var(--space-3); margin: -12px calc(-1 * var(--fx-pad)); padding: 12px var(--fx-pad); border-bottom: 1px solid transparent; transition: background-color var(--duration-base) var(--ease-standard), border-color var(--duration-base) var(--ease-standard); }
+.fx-row-bar.fx-lifted { background: var(--surface-raised); border-bottom-color: var(--border-default); }
+@media (max-width: 767px) { .fx-row-bar { --fx-pad: 16px; } }
+.fx-funnel { flex: none; display: flex; align-items: center; }
+.fx-funnel .tt-btn { height: 44px; }
+.fx-funnel .tt-btn:not(.tt-btn-icon) { min-width: 44px; padding: 0 12px; }
+.fx-funnel .tt-btn-icon { width: 44px; }
+.fx-active .tt-btn { background: var(--accent-soft); color: var(--on-accent-soft); border-color: var(--border-accent); }
+/* The clear-all button slides in beside the funnel whenever something is applied, open or closed, so opening the panel never moves it */
+.fx-clear-slot { flex: none; display: flex; width: 0; margin-left: calc(-1 * var(--space-3)); overflow: hidden; opacity: 0; transition: width var(--duration-base) var(--ease-standard), margin-left var(--duration-base) var(--ease-standard), opacity var(--duration-base) var(--ease-standard); }
+.fx-clear-slot[data-show="true"] { width: 44px; margin-left: 0; opacity: 1; }
+.fx-clear-slot:not([data-show="true"]) > * { visibility: hidden; }
+
+.fx-panel { position: absolute; top: calc(100% - 4px); right: var(--fx-pad); width: 320px; max-width: calc(100vw - 32px); max-height: calc(100vh - 240px); box-sizing: border-box; display: flex; flex-direction: column; border-radius: var(--radius-lg); background: var(--surface-overlay); border: 1px solid var(--border-default); box-shadow: var(--shadow-lg); animation: fx-in var(--duration-base) var(--ease-standard); }
+@keyframes fx-in { from { opacity: 0; } to { opacity: 1; } }
+.fx-panel-head { flex: none; display: flex; align-items: center; gap: var(--space-2); min-height: 48px; padding: 4px 12px 4px 16px; border-bottom: 1px solid var(--border-subtle); }
+.fx-panel-title { flex: 1; font-size: 18px; line-height: 24px; font-weight: 600; color: var(--text-primary); }
+.fx-panel-body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 24px; padding: 16px 16px 24px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.fx-panel-body > * { flex-shrink: 0; }
+.fx-group { display: flex; flex-direction: column; gap: 2px; }
+.fx-group-head { display: flex; align-items: center; gap: var(--space-2); min-height: 28px; }
+.fx-group-title { flex: 1; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--text-secondary); }
+
+/* The one clear mark: used for clear-all, each group and each slider */
+.fx-clear { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-full); background: none; color: var(--text-muted); cursor: pointer; transition: color var(--duration-fast) var(--ease-standard), background-color var(--duration-fast) var(--ease-standard); }
+.fx-clear:hover { color: var(--text-primary); background: var(--surface-hover); }
+.fx-clear:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* Any / All: a small pill switch beside the genre title */
+.fx-seg { flex: none; display: inline-flex; box-sizing: border-box; height: 24px; padding: 2px; border: 1px solid var(--border-default); border-radius: var(--radius-full); background: none; }
+.fx-seg button { padding: 0 9px; border: 0; border-radius: var(--radius-full); background: none; font: inherit; font-size: 12px; line-height: 18px; font-weight: 600; color: var(--text-muted); cursor: pointer; transition: background-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard); }
+.fx-seg button:hover { color: var(--text-primary); }
+.fx-seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--on-accent-soft); }
+.fx-seg button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* Checkbox rows and the per-genre Exclude button */
+.fx-opt { display: flex; align-items: center; gap: var(--space-2); min-height: 32px; padding: 0 var(--space-1) 0 var(--space-2); border-radius: var(--radius-sm); }
+.fx-opt:hover { background: var(--surface-hover); }
+.fx-opt label { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--space-2); min-height: 32px; cursor: pointer; font-size: 14px; line-height: 20px; color: var(--text-secondary); }
+.fx-opt input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--violet-500); color-scheme: dark; cursor: pointer; }
+.fx-opt input:focus-visible, .fx-not:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.fx-opt input:checked ~ span:first-of-type { color: var(--text-primary); font-weight: 600; }
+.fx-not { height: 24px; padding: 0 var(--space-1\.5); border: 1px solid transparent; border-radius: var(--radius-sm); background: none; font: inherit; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+.fx-not:hover { color: var(--text-primary); border-color: var(--border-strong); }
+.fx-not[aria-pressed="true"] { background: var(--danger-soft); color: var(--danger); }
+
+/* Two native range inputs share one track, so arrow keys and screen readers work */
+.fx-range { position: relative; height: 24px; }
+.fx-range input { position: absolute; inset: 0; width: 100%; height: 24px; margin: 0; background: none; appearance: none; -webkit-appearance: none; pointer-events: none; outline: none; }
+.fx-range input::-webkit-slider-runnable-track { height: 24px; background: none; }
+.fx-range input::-moz-range-track { height: 24px; background: none; }
+.fx-range input::-webkit-slider-thumb { -webkit-appearance: none; pointer-events: auto; width: 18px; height: 18px; margin-top: 3px; border-radius: 50%; border: 2px solid var(--violet-400); background: var(--surface-overlay); cursor: grab; }
+.fx-range input::-moz-range-thumb { pointer-events: auto; box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--violet-400); background: var(--surface-overlay); cursor: grab; }
+.fx-range input:hover::-webkit-slider-thumb { background: var(--violet-800); }
+.fx-range input:focus-visible::-webkit-slider-thumb { box-shadow: var(--focus-ring); }
+.fx-range input:focus-visible::-moz-range-thumb { box-shadow: var(--focus-ring); }
+
+/* Results bar: count, sort, direction and view */
+.fx-results-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding-top: var(--space-4); border-top: 1px solid var(--border-subtle); }
+.fx-note { padding: 0 var(--space-1); font-size: 13px; line-height: 18px; color: var(--text-secondary); }

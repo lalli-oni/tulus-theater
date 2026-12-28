@@ -1,6 +1,7 @@
 export type IconName =
   | 'dashboard' | 'tv' | 'film' | 'star' | 'settings' | 'search' | 'x' | 'chevronDown' | 'check' | 'plus'
-  | 'alert' | 'info' | 'grid' | 'list' | 'returning' | 'ended' | 'production' | 'undo';
+  | 'alert' | 'info' | 'grid' | 'list' | 'returning' | 'ended' | 'production' | 'undo'
+  | 'clear' | 'filter' | 'sort';
 export type MoonPhase =
   | 'new' | 'waxing-crescent' | 'first-quarter' | 'waxing-gibbous' | 'full'
   | 'waning-gibbous' | 'last-quarter' | 'waning-crescent';

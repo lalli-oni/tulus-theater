@@ -21,6 +21,10 @@ const ICONS: Record<IconName, Part[]> = {
   returning: [['path', { d: 'M15.5 8.5A5.75 5.75 0 0 0 5 6.5M4.5 11.5A5.75 5.75 0 0 0 15 13.5' }], ['path', { d: 'M5 3.5v3h3M15 16.5v-3h-3' }]],
   ended: [['rect', { x: 5.5, y: 5.5, width: 9, height: 9, rx: 1 }]],
   production: [['path', { d: 'M10 3v2.5M10 14.5V17M3 10h2.5M14.5 10H17M5.05 5.05l1.77 1.77M13.18 13.18l1.77 1.77M5.05 14.95l1.77-1.77M13.18 6.82l1.77-1.77' }]],
+  /** Clears a filter or a field's value. The one "clear" mark used everywhere. */
+  clear: [['circle', { cx: 10, cy: 10, r: 7.25 }], ['path', { d: 'M7.5 7.5l5 5M12.5 7.5l-5 5' }]],
+  filter: [['path', { d: 'M3 4h14l-5.25 6.25v4.5L8.25 16.5v-6.25Z' }]],
+  sort: [['path', { d: 'M6.5 16V4.5M3.5 7.5l3-3 3 3M13.5 4v11.5M10.5 12.5l3 3 3-3' }]],
   undo: [['path', { d: 'M7 5.5 3.5 9 7 12.5' }], ['path', { d: 'M3.5 9h8.25a4.75 4.75 0 0 1 0 9.5H9' }]],
 };
 
