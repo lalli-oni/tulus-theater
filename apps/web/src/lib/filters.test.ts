@@ -100,3 +100,13 @@ describe('empty results', () => {
     expect(rescues(pool, s2, []).map((x) => x.text)[0]).toBe('Match any genre, show 3');
   });
 });
+
+describe('random order', () => {
+  it('holds still for one seed, changes with another, and keeps every title', () => {
+    const a = sortFacets(pool, 'random', false, 1).map((f) => f.key);
+    expect(sortFacets(pool, 'random', false, 1).map((f) => f.key)).toEqual(a);
+    expect([...a].sort()).toEqual(pool.map((f) => f.key).sort());
+    const orders = new Set([1, 2, 3, 4, 5, 6].map((s) => sortFacets(pool, 'random', false, s).map((f) => f.key).join()));
+    expect(orders.size).toBeGreaterThan(1);
+  });
+});

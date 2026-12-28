@@ -25,7 +25,7 @@ export function Library({ kind }: { kind: MediaKind }) {
         ? (await api.series.list()).map((item) => ({ kind: 'series' as const, item }))
         : (await api.movies.list()).map((item) => ({ kind: 'movie' as const, item })),
   });
-  const b = useBrowse(list.data, 'watched');
+  const b = useBrowse(list.data, 'random');
   const statuses = useMemo(() => statusOptions(kind === 'tv' ? 'series' : 'movie'), [kind]);
   const err = list.error as ApiRequestError | null;
   const plural = noun === 'series' ? 'series' : 'movies';

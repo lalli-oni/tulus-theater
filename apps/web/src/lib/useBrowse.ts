@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { Entry } from '../components/entries';
 import { NO_FILTERS, appliedCount, facetsOf, genreList, histogram, isFiltered, passes, rangeDefs, rescues, sortFacets, toggled, withoutRange } from './filters';
+import { SORTS } from './filters';
 import type { FilterState, RangeDef, RangeKey, SortKey } from './filters';
 
 const VIEW_KEY = 'tt-view';
@@ -13,12 +14,14 @@ export function useBrowse(entries: Entry[] | undefined, defaultSort: SortKey) {
   const [filters, setFilters] = useState<FilterState>(NO_FILTERS);
   const [sort, setSortKey] = useState<SortKey>(defaultSort);
   const [flip, setFlip] = useState(false);
+  // Picked once per visit, so the shuffled order stays put while filtering or changing a status.
+  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 2 ** 31));
   const [view, setViewState] = useState<'grid' | 'list'>(readView);
 
   const pool = useMemo(() => (entries ?? []).map(facetsOf), [entries]);
   const defs = useMemo(() => rangeDefs(pool), [pool]);
   const genres = useMemo(() => genreList(pool), [pool]);
-  const hits = useMemo(() => sortFacets(pool.filter((f) => passes(f, filters)), sort, flip), [pool, filters, sort, flip]);
+  const hits = useMemo(() => sortFacets(pool.filter((f) => passes(f, filters)), sort, flip, seed), [pool, filters, sort, flip, seed]);
   const rescue = useMemo(() => (hits.length || !pool.length ? [] : rescues(pool, filters, defs)), [hits.length, pool, filters, defs]);
 
   const patch = useCallback((p: Partial<FilterState>) => setFilters((s) => ({ ...s, ...p })), []);
@@ -36,7 +39,7 @@ export function useBrowse(entries: Entry[] | undefined, defaultSort: SortKey) {
   return {
     filters, patch, setRange, clearRange, toggleGenre, excludeGenre,
     clearAll: () => setFilters(NO_FILTERS),
-    sort, flip, setSort: (k: SortKey) => { setSortKey(k); setFlip(false); }, toggleFlip: () => setFlip((f) => !f),
+    sort, flip, setSort: (k: SortKey) => { setSortKey(k); setFlip(false); }, toggleFlip: () => (SORTS[sort].shuffle ? setSeed(Math.floor(Math.random() * 2 ** 31)) : setFlip((f) => !f)),
     view, setView,
     pool, defs, genres, hits, rescue,
     hist: (d: RangeDef) => histogram(pool, filters, d),

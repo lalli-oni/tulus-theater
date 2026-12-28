@@ -191,7 +191,7 @@ export function BrowseToolbar({ b, noun, showView = true }: { b: Browse; noun: s
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Select aria-label="Sort by" value={b.sort} onChange={(e) => b.setSort(e.target.value as SortKey)} options={(Object.keys(SORTS) as SortKey[]).map((k) => ({ value: k, label: SORTS[k].label }))} className="w-44" />
-        <Button variant="outline" icon="sort" onClick={b.toggleFlip} title="Reverse the order">{def.dir[b.flip ? 1 : 0]}</Button>
+        <Button variant="outline" icon="sort" onClick={b.toggleFlip} title={def.shuffle ? 'Shuffle again' : 'Reverse the order'}>{def.dir[b.flip ? 1 : 0]}</Button>
         {showView && (
           <div className="tt-segment" role="group" aria-label="View">
             <IconButton icon="grid" label="Grid view" aria-pressed={b.view === 'grid'} onClick={() => b.setView('grid')} />

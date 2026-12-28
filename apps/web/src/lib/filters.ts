@@ -7,7 +7,7 @@ import type { Entry } from '../components/entries';
  */
 
 export type RangeKey = 'year' | 'length' | 'rating';
-export type SortKey = 'watched' | 'added' | 'title' | 'year' | 'length' | 'rating';
+export type SortKey = 'random' | 'watched' | 'added' | 'title' | 'year' | 'length' | 'rating';
 
 /** A title flattened to just the things we filter and sort on. */
 export interface Facets {
@@ -168,6 +168,8 @@ interface SortDef {
   /** Labels for the two directions: first is the natural one. */
   dir: [string, string];
   text?: boolean;
+  /** Shuffled: the order comes from a seed, so it holds still until the seed changes. */
+  shuffle?: boolean;
   /** Bigger sorts first. A missing value always sorts last. */
   value?: (f: Facets) => number | null;
   /** A line under each card that explains the order. */
@@ -175,6 +177,7 @@ interface SortDef {
 }
 
 export const SORTS: Record<SortKey, SortDef> = {
+  random: { label: 'Random', dir: ['Reshuffle', 'Reshuffle'], shuffle: true },
   watched: { label: 'Last watched', dir: ['Latest first', 'Oldest first'], value: (f) => f.watched, note: (f) => (f.watched == null ? 'Not watched yet' : `Watched ${ago(f.watched)}`) },
   added: { label: 'Date added', dir: ['Latest first', 'Oldest first'], value: (f) => f.added, note: (f) => `Added ${ago(f.added)}` },
   title: { label: 'Title', dir: ['A to Z', 'Z to A'], text: true },
@@ -186,8 +189,17 @@ export const SORTS: Record<SortKey, SortDef> = {
 const bare = (t: string) => t.replace(/^(the|a|an) /i, '');
 const byTitle = (a: Facets, b: Facets) => bare(a.title).localeCompare(bare(b.title));
 
-export function sortFacets(list: Facets[], sort: SortKey, flip: boolean): Facets[] {
+/** Small string hash mixed with a seed: the same title always lands in the same place for one seed. */
+export function shuffleRank(key: string, seed: number): number {
+  let h = seed | 0;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 2654435761);
+  h ^= h >>> 15;
+  return Math.imul(h, 2246822519) >>> 0;
+}
+
+export function sortFacets(list: Facets[], sort: SortKey, flip: boolean, seed = 0): Facets[] {
   const def = SORTS[sort];
+  if (def.shuffle) return [...list].sort((a, b) => shuffleRank(a.key, seed) - shuffleRank(b.key, seed));
   const sign = flip ? -1 : 1;
   return [...list].sort((a, b) => {
     if (def.text) return sign * byTitle(a, b);
